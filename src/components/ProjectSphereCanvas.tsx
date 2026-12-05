@@ -5,13 +5,10 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import * as THREE from "three";
 import { useInertiaDrag } from "@/components/useInertiaDrag";
 import { useIntroSequence, type IntroPhase } from "@/components/IntroSequenceProvider";
+import { globePalettes, pexelsPhotoIds, type GlobeProject } from "@/lib/globe-data";
 import styles from "./ProjectSphereCanvas.module.css";
 
-type Palette = [string, string, string];
-export type GlobeProject = {
-  title: string;
-  theme: string;
-};
+export { globePalettes, pexelsPhotoIds, type GlobeProject };
 
 export interface SelectedGlobeCard {
   project: GlobeProject;
@@ -19,19 +16,6 @@ export interface SelectedGlobeCard {
   photoId: number;
   position: [number, number, number];
 }
-
-export const globePalettes: Record<string, Palette> = {
-  orb: ["#f8f7f4", "#f5b7c7", "#5c65e8"],
-  predz: ["#111820", "#192735", "#42d69a"],
-  room: ["#e4d8f0", "#70b65e", "#e79b45"],
-  north: ["#dae9f6", "#33516b", "#8daec4"],
-  forma: ["#f8e8d7", "#dd8462", "#476f66"],
-  after: ["#241c35", "#422771", "#a658e5"],
-  type: ["#f5eee5", "#452e50", "#bf7474"],
-  green: ["#e6eee0", "#385d4a", "#a4ba7b"],
-  warm: ["#f4e4d9", "#965b46", "#dca377"],
-  blue: ["#e2edf4", "#315578", "#65a2c3"],
-};
 
 const projects: GlobeProject[] = [
   { title: "Voice Orb", theme: "orb" },
@@ -60,14 +44,6 @@ const projects: GlobeProject[] = [
   ].map((title, index) => ({ title, theme: ["type", "green", "warm", "blue"][index % 4] })),
 ];
 
-export const pexelsPhotoIds = [
-  26311729, 27413514, 671658, 12393620, 34198832, 17007191, 9399127, 11838589, 3218443, 29960817,
-  7036091, 30666562, 13172740, 27413515, 14257762, 32045753, 6942460, 5446097, 33314038, 675257,
-  14434884, 1274111, 14910369, 17826353, 13291279, 29389340, 18125203, 36520397, 13034833, 12597242,
-  33164661, 10967985, 19940222, 35771810, 35315868, 12932105, 8067157, 26508696, 2923526, 36045210,
-  28769445, 17622430, 6196079, 5226084, 40695384, 5712837, 15311343, 7741609, 240040, 2599142,
-  2858265, 32420917, 6661427, 33931028, 6498997, 17662493,
-];
 function getPhotoUrl(index: number, isMobile: boolean) {
   const id = pexelsPhotoIds[index];
   return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${isMobile ? 300 : 400}`;

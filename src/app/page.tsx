@@ -2,7 +2,7 @@ import dynamic from "next/dynamic";
 import Navbar from "@/components/navbar";
 import VideoBackground from "@/components/VideoBackground";
 import HeroSection from "@/components/HeroSection";
-import PhotosensitiveWarning from "@/components/PhotosensitiveWarning";
+import LiquidPreloader from "@/components/LiquidPreloader";
 import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
 import StackSection from "@/components/StackSection";
@@ -24,7 +24,7 @@ export default function Home() {
         <ProjectSection />
         <StackSection />
         <Footer />
-        <PhotosensitiveWarning />
+        <LiquidPreloader />
       </div>
     </IntroSequenceProvider>
   );

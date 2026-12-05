@@ -35,7 +35,7 @@ export default function VideoBackground() {
       setIsPlaying(!mediaQuery.matches);
     };
 
-    if (localStorage.getItem("photosensitive-warning")) {
+    if (window.scrollY > 300) {
       unlockMedia();
     }
 
