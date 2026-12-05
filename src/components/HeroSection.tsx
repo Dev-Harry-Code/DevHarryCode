@@ -268,7 +268,7 @@ export default function HeroSection() {
           : { duration: 0.95, ease: [0.65, 0, 0.35, 1] as const };
 
   return (
-    <section ref={heroRef} className="relative isolate z-10 flex min-h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]">
+    <section ref={heroRef} id="hero" className="relative isolate z-10 flex min-h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]">
       <motion.div
         initial={false}
         animate={{ opacity: stageRevealed ? 1 : 0 }}
@@ -341,6 +341,23 @@ export default function HeroSection() {
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-linear-to-t from-black/75 to-transparent" />
+
+      {/* LAIN-style bottom hero telemetry & scroll prompt */}
+      <motion.div
+        initial={false}
+        animate={{ opacity: heroTextVisible && !isCardOpen ? 1 : 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-x-0 bottom-5 z-20 hidden items-center justify-between px-[clamp(1.25rem,4vw,5rem)] font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 lg:flex"
+      >
+        <span>LAT +26.24° · LON +73.02° · JODHPUR_IN</span>
+        <a
+          href="#manifesto"
+          className="pointer-events-auto text-white/60 transition-colors hover:text-cyan-200"
+        >
+          [ Scroll Down ↓ ]
+        </a>
+      </motion.div>
+
       {preview && !isCardOpen && <HeroKeywordPreview {...preview} />}
       <AnimatePresence>
         {selectedCard && cardOverlayVisible && (

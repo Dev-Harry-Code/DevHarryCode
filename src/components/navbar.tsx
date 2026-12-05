@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import {
   ArrowUpRight,
-  User,
+  Compass,
+  Cpu,
+  FlaskConical,
   FolderGit2,
+  User,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -14,14 +17,29 @@ import { useIntroSequence } from "@/components/IntroSequenceProvider";
 
 const navItems = [
   {
+    label: "Capabilities",
+    href: "#capabilities",
+    icon: Cpu,
+  },
+  {
     label: "About",
     href: "#about",
     icon: User,
   },
   {
+    label: "Lab",
+    href: "#lab",
+    icon: FlaskConical,
+  },
+  {
     label: "Projects",
     href: "#projects",
     icon: FolderGit2,
+  },
+  {
+    label: "Reach",
+    href: "#reach",
+    icon: Compass,
   },
 ];
 
