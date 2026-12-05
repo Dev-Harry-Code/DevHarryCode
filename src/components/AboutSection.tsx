@@ -543,9 +543,9 @@ export default function AboutSection(): React.ReactElement {
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
         className={cn(
-          'terminal-section relative isolate overflow-hidden scroll-mt-24 flex w-full flex-col items-center justify-center p-2 sm:p-4 transition-all duration-300',
+          'terminal-section relative isolate overflow-hidden scroll-mt-24 flex w-full items-center justify-center p-2 sm:p-4 transition-all duration-300',
           !isSectionVisible && 'terminal-paused',
-          windowState === 'maximized' ? 'min-h-screen' : 'min-h-[min(560px,84svh)] sm:min-h-[min(700px,88svh)] py-[clamp(3rem,6svh,5rem)]'
+          windowState === 'maximized' ? 'min-h-screen' : 'min-h-[min(520px,82svh)] sm:min-h-[min(650px,84svh)]'
         )}
       >
         <div className="starfield" aria-hidden="true">
@@ -556,10 +556,6 @@ export default function AboutSection(): React.ReactElement {
           <span className="shooting-star shooting-star--three" />
           <span className="shooting-star shooting-star--four" />
           <div className="starfield-fade" />
-        </div>
-        <div className="relative z-10 mb-4 flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/55">
-          <span>[ 04 // Terminal ]</span>
-          <span className="text-emerald-300/80">Shell · Interactive Profile</span>
         </div>
         <Card
           ref={sectionRef}

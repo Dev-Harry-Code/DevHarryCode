@@ -298,34 +298,22 @@ export const ProjectSection: React.FC = () => {
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto">
-        <div className="mb-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-white/55">
-          <span>[ 06 // Selected Works ]</span>
-          <span className="text-cyan-200/80">05 Featured Systems · WebGL & Full-Stack</span>
-        </div>
-
-        <div className="mb-14 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <motion.h2 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-3"
-            >
-              Where vision meets execution.
-            </motion.h2>
-            <motion.p 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ delay: 0.08 }}
-              className="text-muted-foreground text-base sm:text-lg max-w-xl"
-            >
-              Interactive systems, neural pipelines, and spatial interfaces built to stand out and perform.
-            </motion.p>
-          </div>
-          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/45">
-            [ Select any card to inspect ]
-          </span>
+        <div className="mb-16">
+          <motion.h2 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-3"
+          >
+            Featured Works
+          </motion.h2>
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="text-muted-foreground text-lg max-w-xl"
+          >
+            An interactive bento showcase styled with liquid glass elements and WebGL dynamics.
+          </motion.p>
         </div>
 
         <div className="grid grid-cols-12 gap-[clamp(1rem,2vw,1.5rem)] auto-rows-[clamp(200px,27svh,280px)]">
@@ -452,15 +440,14 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
         className="relative z-20 p-6 flex items-center justify-between transition-transform duration-500 ease-out group-hover:[transform:translateZ(50px)]"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/85 border border-white/10 bg-zinc-900/80 rounded-full px-3 py-1 shadow-md">
-          [ {project.category} ]
+        <span className="text-xs font-semibold uppercase tracking-wider text-foreground/80 border border-white/10 bg-zinc-900/80 rounded-full px-3 py-1 shadow-md">
+          {project.category}
         </span>
         
         <div 
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-foreground bg-white/10 border border-white/20 transition-all duration-300 ease-out group-hover:[transform:translateZ(40px)_scale(1.06)] group-hover:bg-white group-hover:text-black magnetic-btn-glow"
+          className="p-2.5 rounded-full text-foreground bg-white/10 border border-white/20 transition-all duration-300 ease-out group-hover:[transform:translateZ(40px)_scale(1.1)] group-hover:bg-white group-hover:text-black magnetic-btn-glow"
         >
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] hidden sm:inline">See Detail</span>
-          <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </div>
       </div>
 
