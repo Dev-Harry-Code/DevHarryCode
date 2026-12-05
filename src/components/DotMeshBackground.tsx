@@ -8,6 +8,7 @@ interface DotMeshBackgroundProps {
   dotSpacing?: number;
   interactionRadius?: number;
   accentColor?: string;
+  interactive?: boolean;
 }
 
 interface Dot {
@@ -23,7 +24,7 @@ interface Ripple {
   startedAt: number;
 }
 
-const MAX_RIPPLES = 4;
+const MAX_RIPPLES = 5;
 const DEFAULT_ACCENT = "118, 154, 255";
 
 export default function DotMeshBackground({
@@ -31,15 +32,20 @@ export default function DotMeshBackground({
   dotSpacing = 22,
   interactionRadius = 190,
   accentColor = DEFAULT_ACCENT,
+  interactive = true,
 }: DotMeshBackgroundProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const interactiveRef = useRef(interactive);
+
+  useEffect(() => {
+    interactiveRef.current = interactive;
+  }, [interactive]);
 
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     if (!root || !canvas) return;
-    const interactionTarget = root.parentElement ?? root;
 
     const context = canvas.getContext("2d");
     if (!context) return;
@@ -71,13 +77,13 @@ export default function DotMeshBackground({
     const ripples: Ripple[] = [];
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const baseFill = `rgba(${accentColor}, 0.32)`;
+    const baseFill = `rgba(${accentColor}, 0.34)`;
     const interactionRadiusSq = interactionRadius * interactionRadius;
     const TWO_PI = Math.PI * 2;
 
     const buildDots = () => {
       dots = [];
-      const minSpacing = isMobile ? Math.max(40, dotSpacing) : Math.max(14, dotSpacing);
+      const minSpacing = isMobile ? Math.max(38, dotSpacing) : Math.max(14, dotSpacing);
       const spacing = Math.min(48, minSpacing);
       const columns = Math.ceil(width / spacing) + 1;
       const rows = Math.ceil(height / spacing) + 1;
@@ -101,17 +107,17 @@ export default function DotMeshBackground({
       lastTime = now;
       const time = now * 0.001;
       const animationTime = reducedMotion || forceStatic ? 0 : time;
-      const smoothing = reducedMotion ? 1 : Math.min(1, elapsed / 90);
+      const smoothing = reducedMotion ? 1 : Math.min(1, elapsed / 75);
       pointer.x += (pointer.targetX - pointer.x) * smoothing;
       pointer.y += (pointer.targetY - pointer.y) * smoothing;
       pointerSpeed *= reducedMotion ? 0 : 0.92;
 
       context.clearRect(0, 0, width, height);
 
-      const activeRipples = ripples.filter((ripple) => now - ripple.startedAt < 1500);
+      const activeRipples = ripples.filter((ripple) => now - ripple.startedAt < 1450);
       ripples.splice(0, ripples.length, ...activeRipples);
-      const hasPointer = pointer.active && !reducedMotion;
-      const hasRipples = activeRipples.length > 0;
+      const hasPointer = pointer.active && interactiveRef.current && !reducedMotion;
+      const hasRipples = activeRipples.length > 0 && interactiveRef.current && !reducedMotion;
 
       // Batch all non-interactive idle dots into a single path fill
       context.fillStyle = baseFill;
@@ -144,34 +150,43 @@ export default function DotMeshBackground({
         }
 
         let rippleInfluence = 0;
+        let rippleDirX = 0;
+        let rippleDirY = 0;
         if (hasRipples) {
           for (let r = 0; r < activeRipples.length; r += 1) {
             const ripple = activeRipples[r];
             const age = (now - ripple.startedAt) / 1000;
-            const rippleRadius = age * 170;
+            const rippleRadius = age * 270;
             const rdx = idleX - ripple.x;
             const rdy = idleY - ripple.y;
             const rippleDistance = Math.hypot(rdx, rdy);
             const ringDistance = Math.abs(rippleDistance - rippleRadius);
-            if (ringDistance < 36) {
-              rippleInfluence += Math.exp(-(ringDistance * ringDistance) / 180) * Math.max(0, 1 - age / 1.5);
-              if (rippleDistance > 0.001 && influence === 0) {
-                directionX = rdx / rippleDistance;
-                directionY = rdy / rippleDistance;
+            if (ringDistance < 76) {
+              const wave =
+                Math.exp(-(ringDistance * ringDistance) / 960) *
+                Math.max(0, 1 - age / 1.45);
+              rippleInfluence += wave;
+              if (rippleDistance > 0.001 && wave > 0.01) {
+                rippleDirX += (rdx / rippleDistance) * wave;
+                rippleDirY += (rdy / rippleDistance) * wave;
               }
             }
           }
         }
 
         if (influence > 0.005 || rippleInfluence > 0.005) {
-          const x = idleX + directionX * (influence * 5 + rippleInfluence * 2);
-          const y = idleY + directionY * (influence * 5 + rippleInfluence * 2);
-          const alpha = Math.min(0.9, 0.32 + influence * (0.52 + pointerSpeed * 0.2) + rippleInfluence * 0.3);
-          const radius = 0.85 + influence * (1.85 + pointerSpeed * 0.6) + rippleInfluence * 0.65;
+          const x = idleX + directionX * (influence * 9) + rippleDirX * 7;
+          const y = idleY + directionY * (influence * 9) + rippleDirY * 7;
+          const alpha = Math.min(
+            0.95,
+            0.34 + influence * (0.58 + pointerSpeed * 0.18) + rippleInfluence * 0.58,
+          );
+          const radius =
+            0.9 + influence * (2.2 + pointerSpeed * 0.65) + rippleInfluence * 1.9;
           activeDots.push({ x, y, radius, alpha });
         } else {
-          context.moveTo(idleX + 0.85, idleY);
-          context.arc(idleX, idleY, 0.85, 0, TWO_PI);
+          context.moveTo(idleX + 0.9, idleY);
+          context.arc(idleX, idleY, 0.9, 0, TWO_PI);
         }
       }
 
@@ -225,28 +240,62 @@ export default function DotMeshBackground({
     };
 
     const setPointer = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      if (event.pointerType === "touch" || !interactiveRef.current || !visible) return;
       const rect = root.getBoundingClientRect();
-      const nextX = Math.max(0, Math.min(width, event.clientX - rect.left));
-      const nextY = Math.max(0, Math.min(height, event.clientY - rect.top));
-      const elapsed = Math.max(16, performance.now() - lastPointerTime);
+      if (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      ) {
+        if (pointer.active) {
+          pointer.active = false;
+          pointerSpeed = 0;
+        }
+        return;
+      }
+
+      const nextX = event.clientX - rect.left;
+      const nextY = event.clientY - rect.top;
+      const now = performance.now();
+
+      if (!pointer.active) {
+        pointer.x = nextX;
+        pointer.y = nextY;
+      }
+
+      const elapsed = Math.max(16, now - lastPointerTime);
       const distance = Math.hypot(nextX - pointer.targetX, nextY - pointer.targetY);
 
       pointer.targetX = nextX;
       pointer.targetY = nextY;
       pointer.active = true;
       pointerSpeed = Math.min(1, distance / elapsed / 1.2);
-      lastPointerTime = performance.now();
+      lastPointerTime = now;
     };
 
     const addRipple = (event: PointerEvent) => {
+      if (!interactiveRef.current || !visible || reducedMotion) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('[role="dialog"]')) return;
+
       const rect = root.getBoundingClientRect();
+      if (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      ) {
+        return;
+      }
+
       ripples.push({
-        x: Math.max(0, Math.min(width, event.clientX - rect.left)),
-        y: Math.max(0, Math.min(height, event.clientY - rect.top)),
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
         startedAt: performance.now(),
       });
       if (ripples.length > MAX_RIPPLES) ripples.shift();
+      startLoop();
     };
 
     const handlePointerLeave = () => {
@@ -292,9 +341,10 @@ export default function DotMeshBackground({
     observer.observe(root);
     motionQuery.addEventListener("change", updateMotionPreference);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    interactionTarget.addEventListener("pointermove", setPointer, { passive: true });
-    interactionTarget.addEventListener("pointerleave", handlePointerLeave, { passive: true });
-    interactionTarget.addEventListener("pointerdown", addRipple, { passive: true });
+    window.addEventListener("pointermove", setPointer, { passive: true, capture: true });
+    window.addEventListener("pointerdown", addRipple, { passive: true, capture: true });
+    document.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+    window.addEventListener("blur", handlePointerLeave, { passive: true });
 
     reducedMotion = motionQuery.matches;
     resize();
@@ -306,9 +356,10 @@ export default function DotMeshBackground({
       observer.disconnect();
       motionQuery.removeEventListener("change", updateMotionPreference);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      interactionTarget.removeEventListener("pointermove", setPointer);
-      interactionTarget.removeEventListener("pointerleave", handlePointerLeave);
-      interactionTarget.removeEventListener("pointerdown", addRipple);
+      window.removeEventListener("pointermove", setPointer, { capture: true });
+      window.removeEventListener("pointerdown", addRipple, { capture: true });
+      document.removeEventListener("pointerleave", handlePointerLeave);
+      window.removeEventListener("blur", handlePointerLeave);
     };
   }, [dotSpacing, interactionRadius, accentColor]);
 

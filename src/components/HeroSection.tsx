@@ -275,7 +275,13 @@ export default function HeroSection() {
         transition={{ duration: 0.75, ease: "easeOut" }}
         className="pointer-events-none absolute inset-0"
       >
-        <DotMeshBackground className="opacity-90" dotSpacing={34} interactionRadius={210} accentColor="75, 146, 255" />
+        <DotMeshBackground
+          className="opacity-90"
+          dotSpacing={34}
+          interactionRadius={210}
+          accentColor="75, 146, 255"
+          interactive={stageRevealed && !isCardOpen}
+        />
         <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_24%_48%,rgba(25,55,125,0.22),transparent_44%),linear-gradient(180deg,rgba(3,6,18,0.12),rgba(3,5,14,0.68))]" />
       </motion.div>
 
