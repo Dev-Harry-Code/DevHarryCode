@@ -73,7 +73,8 @@ export function GlassSurface({ radius = 24, imageUrl }: { radius?: number; image
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} crossOrigin="anonymous" alt="" className="absolute inset-0 z-0 h-full w-full object-cover opacity-0" />
       )}
-      <div ref={glassRef} className="absolute inset-0 z-10 isolate" />
+      {/* A CSS opacity cap also protects contrast if WebGL ignores shader alpha. */}
+      <div ref={glassRef} className="absolute inset-0 z-10 isolate opacity-60" />
       <div className="absolute inset-0 z-20 rounded-[inherit] border border-white/10 bg-[linear-gradient(135deg,rgba(180,215,255,0.07),transparent_38%,rgba(150,130,255,0.04))]" />
     </div>
   );
