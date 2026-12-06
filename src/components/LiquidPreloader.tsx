@@ -15,7 +15,6 @@ export default function LiquidPreloader() {
 
   const [dismissed, setDismissed] = useState(false);
   const [displayPercent, setDisplayPercent] = useState(0);
-  const [statusLabel, setStatusLabel] = useState("PRELOADING WEBGL & ASSETS");
   const [isSpilling, setIsSpilling] = useState(false);
 
   const progressTargetRef = useRef(0);
@@ -129,25 +128,24 @@ export default function LiquidPreloader() {
       window.dispatchEvent(new Event("portfolio:media-consent"));
     };
 
-    // Reduced-motion or missing host fallback
-    if (!host || motionQuery.matches) {
-      let rafId = 0;
-      const start = performance.now();
-      const step = () => {
-        const elapsed = performance.now() - start;
-        const pct = Math.min(100, Math.round(Math.max(progressTargetRef.current * 100, (elapsed / MIN_LOAD_MS) * 100)));
-        setDisplayPercent(pct);
-        if (readyToSpillRef.current && pct >= 100) {
-          setStatusLabel("READY");
-          triggerConsent();
-          window.setTimeout(() => setDismissed(true), 220);
-          return;
-        }
+      // Reduced-motion or missing host fallback
+      if (!host || motionQuery.matches) {
+        let rafId = 0;
+        const start = performance.now();
+        const step = () => {
+          const elapsed = performance.now() - start;
+          const pct = Math.min(100, Math.round(Math.max(progressTargetRef.current * 100, (elapsed / MIN_LOAD_MS) * 100)));
+          setDisplayPercent(pct);
+          if (readyToSpillRef.current && pct >= 100) {
+            triggerConsent();
+            window.setTimeout(() => setDismissed(true), 220);
+            return;
+          }
+          rafId = requestAnimationFrame(step);
+        };
         rafId = requestAnimationFrame(step);
-      };
-      rafId = requestAnimationFrame(step);
-      return () => cancelAnimationFrame(rafId);
-    }
+        return () => cancelAnimationFrame(rafId);
+      }
 
     const isMobile =
       window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
@@ -356,7 +354,6 @@ export default function LiquidPreloader() {
         if (spillStart === 0) {
           spillStart = now;
           setIsSpilling(true);
-          setStatusLabel("SPILLING");
         }
         const rawSpill = Math.min(1, (now - spillStart) / SPILL_DURATION_MS);
         uSpill = rawSpill;
@@ -411,10 +408,6 @@ export default function LiquidPreloader() {
           isSpilling ? "scale-105 opacity-0 blur-sm" : "scale-100 opacity-100"
         }`}
       >
-        <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-cyan-200/70">
-          {statusLabel}
-        </p>
-
         <div className="mt-3 flex items-baseline gap-3">
           <span className="text-2xl font-bold tracking-[-0.06em] text-white sm:text-3xl">
             DevHarryCode<span className="text-cyan-300">.</span>
