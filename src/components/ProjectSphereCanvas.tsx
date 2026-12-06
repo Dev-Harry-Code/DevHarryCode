@@ -465,7 +465,7 @@ function Card({
     const easing = 1 - Math.exp(-delta * 12);
     const interactive =
       !hasSelection &&
-      (introPhase === "hero-text" || introPhase === "nav-open" || introPhase === "complete");
+      (introPhase === "nav-open" || introPhase === "complete");
     const targetScale = interactive && hovered.current ? 1.09 : 1;
     scratch.scaleVec.set(targetScale, targetScale, 1);
     inner.scale.lerp(scratch.scaleVec, easing);
@@ -479,7 +479,7 @@ function Card({
 
   const isInteractive =
     !hasSelection &&
-    (introPhase === "hero-text" || introPhase === "nav-open" || introPhase === "complete");
+    (introPhase === "nav-open" || introPhase === "complete");
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     if (!isInteractive) return;
@@ -540,7 +540,6 @@ function Card({
 }
 
 const TOTAL_ASSEMBLY_TIME = 2.05;
-const DOCK_DURATION = 1.02;
 const RESTING_SCALE = 1.66;
 const BIG_SCALE = 2.0;
 
@@ -550,7 +549,9 @@ function Globe({
   isMobile,
   selectedCard,
   onSelectCard,
+  scrollProgressRef,
 }: {
+  scrollProgressRef: React.RefObject<number>;
   introPhase: IntroPhase;
   reducedMotion: boolean;
   isMobile: boolean;
@@ -564,7 +565,6 @@ function Globe({
   const pointer = useRef({ x: 0, y: 0 });
   const sphereHovered = useRef(false);
   const assemblyClockRef = useRef(0);
-  const dockClockRef = useRef(0);
   const uploadQueueRef = useRef<(() => void)[]>([]);
   const drag = useInertiaDrag(dragGroup, Boolean(selectedCard));
   const { gl } = useThree();
@@ -680,7 +680,6 @@ function Globe({
 
     if (introPhase === "waiting-consent") {
       assemblyClockRef.current = 0;
-      dockClockRef.current = 0;
       if (motionGroup.current) {
         motionGroup.current.position.set(0, 0, -3.6);
         motionGroup.current.scale.setScalar(BIG_SCALE * 0.78);
@@ -690,13 +689,10 @@ function Globe({
 
     if (introPhase === "complete" || reducedMotion) {
       assemblyClockRef.current = TOTAL_ASSEMBLY_TIME + 1;
-      dockClockRef.current = DOCK_DURATION + 1;
     } else if (introPhase === "globe-assembling") {
       assemblyClockRef.current += dt;
-      dockClockRef.current = 0;
     } else {
       assemblyClockRef.current += dt;
-      dockClockRef.current += dt;
     }
 
     if (motionGroup.current) {
@@ -709,25 +705,16 @@ function Globe({
       } else if (reducedMotion) {
         motionGroup.current.position.set(0, 0, 0);
         motionGroup.current.scale.setScalar(RESTING_SCALE);
-      } else if (introPhase === "complete") {
-        motionGroup.current.position.z = THREE.MathUtils.damp(motionGroup.current.position.z, 0, 5.5, dt);
-        motionGroup.current.scale.setScalar(
-          THREE.MathUtils.damp(motionGroup.current.scale.x, RESTING_SCALE, 5.5, dt),
-        );
-      } else if (introPhase === "globe-assembling") {
+      } else if (assemblyClockRef.current < 1.15) {
         const assembleProgress = THREE.MathUtils.clamp(assemblyClockRef.current / 1.15, 0, 1);
         const forwardEase = easeOutCubic(assembleProgress);
         motionGroup.current.position.set(0, 0, THREE.MathUtils.lerp(-3.6, 0.35, forwardEase));
-        motionGroup.current.scale.setScalar(
-          THREE.MathUtils.lerp(BIG_SCALE * 0.78, BIG_SCALE, forwardEase),
-        );
+        motionGroup.current.scale.setScalar(THREE.MathUtils.lerp(BIG_SCALE * 0.78, BIG_SCALE, forwardEase));
       } else {
-        const dockT = THREE.MathUtils.clamp(dockClockRef.current / DOCK_DURATION, 0, 1);
-        const dockEase = easeInOutCubic(dockT);
-        motionGroup.current.position.set(0, 0, THREE.MathUtils.lerp(0.35, 0, dockEase));
-        motionGroup.current.scale.setScalar(
-          THREE.MathUtils.lerp(BIG_SCALE, RESTING_SCALE, dockEase),
-        );
+        // Follow scrolling in both directions; avoid a second independent docking timer.
+        const progress = easeInOutCubic(THREE.MathUtils.clamp(scrollProgressRef.current / 0.7, 0, 1));
+        motionGroup.current.position.set(0, 0, THREE.MathUtils.lerp(0.35, 0, progress));
+        motionGroup.current.scale.setScalar(THREE.MathUtils.lerp(BIG_SCALE, RESTING_SCALE, progress));
       }
     }
 
@@ -766,7 +753,7 @@ function Globe({
     if (tilt.current) {
       const interactive =
         !selectedCard &&
-        (introPhase === "hero-text" || introPhase === "nav-open" || introPhase === "complete");
+        (introPhase === "nav-open" || introPhase === "complete");
       const tiltSpeed = selectedCard ? 9.5 : 3.5;
       tilt.current.rotation.x = THREE.MathUtils.damp(
         tilt.current.rotation.x,
@@ -785,7 +772,7 @@ function Globe({
 
   const interactive =
     !selectedCard &&
-    (introPhase === "hero-text" || introPhase === "nav-open" || introPhase === "complete");
+    (introPhase === "nav-open" || introPhase === "complete");
   const interactiveDrag = interactive ? drag : {};
 
   return (
@@ -845,7 +832,9 @@ function Globe({
 export default function ProjectSphereCanvas({
   selectedCard = null,
   onSelectCard,
+  scrollProgressRef,
 }: {
+  scrollProgressRef: React.RefObject<number>;
   selectedCard?: SelectedGlobeCard | null;
   onSelectCard?: (card: SelectedGlobeCard) => void;
 }) {
@@ -903,7 +892,7 @@ export default function ProjectSphereCanvas({
     Boolean(selectedCard && settledWhileSelected);
   const interactive =
     !selectedCard &&
-    (phase === "hero-text" || phase === "nav-open" || phase === "complete");
+    (phase === "nav-open" || phase === "complete");
 
   return (
     <div
@@ -929,6 +918,7 @@ export default function ProjectSphereCanvas({
         <ambientLight intensity={1} />
         <Globe
           introPhase={phase}
+          scrollProgressRef={scrollProgressRef}
           reducedMotion={reducedMotion}
           isMobile={isMobile}
           selectedCard={selectedCard}

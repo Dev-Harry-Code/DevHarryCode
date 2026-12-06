@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { X } from "lucide-react";
 import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
 import DotMeshBackground from "@/components/DotMeshBackground";
@@ -122,7 +122,29 @@ export default function HeroSection() {
   const { phase, reducedMotion: contextReducedMotion } = useIntroSequence();
   const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
 
-  const heroRef = useRef<HTMLElement>(null);
+  const scrollSectionRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const scrollProgressRef = useRef(0);
+  const scrollYProgress = useMotionValue(0);
+  useEffect(() => {
+    const updateProgress = () => {
+      const section = scrollSectionRef.current;
+      if (!section) return;
+      const distance = Math.max(1, section.offsetHeight - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, (window.scrollY - section.offsetTop) / distance));
+      scrollProgressRef.current = progress;
+      scrollYProgress.set(progress);
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    };
+  }, [scrollYProgress]);
+  const [openingScale, setOpeningScale] = useState(1);
+  const [harShift, setHarShift] = useState({ x: 0, y: 0 });
   const globeSlotRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [centerOffset, setCenterOffset] = useState<CenterOffset | null>(null);
@@ -143,6 +165,9 @@ export default function HeroSection() {
       const slotCenterInHeroY = slotRect.top - heroRect.top + slotRect.height / 2;
       const entryCenterInHeroX = window.innerWidth / 2 - heroRect.left;
       const entryCenterInHeroY = Math.min(heroRect.height / 2, window.innerHeight / 2);
+      const canvasWidth = slot.firstElementChild?.getBoundingClientRect().width ?? slotRect.width;
+      setHarShift({ x: -Math.min(window.innerWidth * 0.16, 220), y: Math.min(window.innerHeight * 0.2, 180) });
+      setOpeningScale(Math.max(1, Math.min(2, Math.min(window.innerWidth * 0.86, window.innerHeight * 0.86) / Math.max(1, canvasWidth))));
       setCenterOffset({
         x: entryCenterInHeroX - slotCenterInHeroX,
         y: entryCenterInHeroY - slotCenterInHeroY,
@@ -237,40 +262,26 @@ export default function HeroSection() {
 
   const activeFocusOffset = focusOffset ?? centerOffset ?? { x: 0, y: 0 };
 
-  const globeAnimate = (() => {
-    if (reducedMotion) {
-      return {
-        opacity: stageRevealed ? 1 : 0,
-        x: isCardOpen ? activeFocusOffset.x : 0,
-        y: isCardOpen ? activeFocusOffset.y : 0,
-        scale: isCardOpen ? 2 : 1,
-      };
-    }
-    if (phase === "waiting-consent" || !centerOffset) {
-      return { opacity: 0, x: centerOffset?.x ?? 0, y: centerOffset?.y ?? 0, scale: 1 };
-    }
-    if (isCardOpen) {
-      // Shift back to viewport center at 200% zoom (motionGroup 2.0/1.66 * CSS 1.66 = 2.0x)
-      return { opacity: 1, x: activeFocusOffset.x, y: activeFocusOffset.y, scale: 1.66 };
-    }
-    if (phase === "globe-assembling") {
-      return { opacity: 1, x: centerOffset.x, y: centerOffset.y, scale: 1 };
-    }
-    return { opacity: 1, x: 0, y: 0, scale: 1 };
-  })();
-
-  const globeTransition = reducedMotion
-    ? { duration: 0.25 }
-    : phase === "waiting-consent"
-      ? { duration: 0 }
-      : isCardOpen
-        ? { duration: 0.52, ease: [0.65, 0, 0.35, 1] as const }
-        : phase === "globe-assembling"
-          ? { opacity: { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const }, x: { duration: 0 }, y: { duration: 0 }, scale: { duration: 0 } }
-          : { duration: 0.95, ease: [0.65, 0, 0.35, 1] as const };
+  // The scroll distance is reversible: moving back up restores the opening globe.
+  const globeX = useTransform(scrollYProgress, [0, 0.7, 1], [centerOffset?.x ?? 0, 0, 0]);
+  const globeY = useTransform(scrollYProgress, [0, 0.7, 1], [centerOffset?.y ?? 0, 0, 0]);
+  const globeScale = useTransform(scrollYProgress, [0, 0.7, 1], [openingScale, 1, 1]);
+  const wordmarkOpacity = useTransform(scrollYProgress, [0.04, 0.16, 0.43, 0.62], [0, 1, 1, 0]);
+  const wordmarkSidesOpacity = useTransform(scrollYProgress, [0.28, 0.52], [1, 0]);
+  const harY = useTransform(scrollYProgress, [0.3, 0.58], [0, harShift.y]);
+  const harX = useTransform(scrollYProgress, [0.3, 0.58], [0, harShift.x]);
+  const harScale = useTransform(scrollYProgress, [0.3, 0.58], [1, 0.72]);
+  const scrollHintOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
+  const globeAnimate = isCardOpen
+    ? { opacity: 1, x: activeFocusOffset.x, y: activeFocusOffset.y, scale: reducedMotion ? 2 : 1.66 }
+    : { opacity: stageRevealed ? 1 : 0, x: 0, y: 0, scale: 1 };
+  const globeTransition = { duration: reducedMotion ? 0.2 : 0.52, ease: [0.65, 0, 0.35, 1] as const };
 
   return (
-    <section ref={heroRef} className="relative isolate z-10 flex min-h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]">
+    <section id="intro" ref={scrollSectionRef} className={reducedMotion ? "relative z-10" : "relative z-10 h-[230svh]"}>
+      <div ref={heroRef} className={reducedMotion
+        ? "relative isolate flex min-h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)]"
+        : "sticky top-0 isolate flex h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]"}>
       <motion.div
         initial={false}
         animate={{ opacity: stageRevealed ? 1 : 0 }}
@@ -287,6 +298,16 @@ export default function HeroSection() {
         <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_24%_48%,rgba(25,55,125,0.22),transparent_44%),linear-gradient(180deg,rgba(3,6,18,0.12),rgba(3,5,14,0.68))]" />
       </motion.div>
 
+      {!reducedMotion && stageRevealed && (
+        <>
+          <motion.div aria-hidden="true" style={{ opacity: wordmarkOpacity }} className="pointer-events-none absolute inset-x-0 top-[12%] z-30 flex justify-center whitespace-nowrap text-[clamp(2rem,9vw,9rem)] font-black leading-none tracking-[-0.075em] text-white">
+            <motion.span style={{ opacity: wordmarkSidesOpacity }}>Dev</motion.span>
+            <motion.span style={{ x: harX, y: harY, scale: harScale }} className="origin-center text-cyan-200">Har</motion.span>
+            <motion.span style={{ opacity: wordmarkSidesOpacity }}>ryCode</motion.span>
+          </motion.div>
+          <motion.div aria-hidden="true" style={{ opacity: scrollHintOpacity }} className="pointer-events-none absolute inset-x-0 bottom-8 z-30 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-white/65">Scroll to explore ↓</motion.div>
+        </>
+      )}
       <div className="relative z-10 mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">
         <div
           className="relative z-20 min-w-0 max-w-3xl text-left lg:max-w-[72rem]"
@@ -329,6 +350,7 @@ export default function HeroSection() {
           ref={globeSlotRef}
           className="relative z-10 flex min-w-0 w-full items-center justify-center"
         >
+          <motion.div style={reducedMotion ? undefined : { x: globeX, y: globeY, scale: globeScale }}>
           <motion.div
             initial={false}
             animate={globeAnimate}
@@ -337,8 +359,10 @@ export default function HeroSection() {
           >
             <ProjectSphereCanvas
               selectedCard={selectedCard}
+              scrollProgressRef={scrollProgressRef}
               onSelectCard={handleSelectCard}
             />
+          </motion.div>
           </motion.div>
         </div>
       </div>
@@ -354,6 +378,7 @@ export default function HeroSection() {
           />
         )}
       </AnimatePresence>
+      </div>
     </section>
   );
 }
