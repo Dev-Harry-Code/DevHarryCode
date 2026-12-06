@@ -288,6 +288,41 @@ function makeFrontTexture(
   };
 }
 
+// Adapt the rounded bevel, refraction and Fresnel lighting ideas from
+// @ybouane/liquidglass to the existing Three.js card material. Its DOM
+// renderer cannot be attached to meshes; sampling the artwork texture here
+// keeps the effect on the card surface without a framebuffer or extra context.
+function configureGlobeGlass(material: THREE.MeshBasicMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#ifdef USE_MAP
+        vec2 glassPoint = (vMapUv - 0.5) * vec2(1.04, 0.68);
+        vec2 glassHalf = vec2(0.52, 0.34);
+        float glassRadius = 0.058;
+        vec2 q = abs(glassPoint) - (glassHalf - glassRadius);
+        float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - glassRadius;
+        float inside = max(-sdf, 0.0);
+        float edge = 1.0 - smoothstep(0.0, 0.075, inside);
+        vec2 direction = normalize(glassPoint / glassHalf + vec2(0.00001));
+        vec2 refractOffset = -direction * edge * 0.012;
+        vec2 sampleUv = clamp(vMapUv + refractOffset, vec2(0.001), vec2(0.999));
+        vec4 artwork = texture2D(map, sampleUv);
+        float red = texture2D(map, clamp(sampleUv + direction * edge * 0.002, vec2(0.001), vec2(0.999))).r;
+        float blue = texture2D(map, clamp(sampleUv - direction * edge * 0.002, vec2(0.001), vec2(0.999))).b;
+        artwork.rgb = mix(artwork.rgb, vec3(red, artwork.g, blue), 0.5);
+        // Preserve the original rounded alpha silhouette while refracting color.
+        artwork.a = texture2D(map, vMapUv).a;
+        float fresnel = pow(edge, 3.0);
+        float highlight = edge * (0.035 + 0.09 * max(direction.y, 0.0));
+        artwork.rgb += vec3(highlight + fresnel * 0.045);
+        diffuseColor *= artwork;
+      #endif`,
+    );
+  };
+  material.customProgramCacheKey = () => "globe-liquid-glass-v1";
+}
+
 type CardAnimation = {
   delay: number;
   flightDuration: number;
@@ -488,7 +523,7 @@ function Card({
           onPointerDown={handlePointerDown}
           onClick={handleClick}
         >
-          <meshBasicMaterial ref={frontMatRef} map={frontAsset.texture} side={THREE.FrontSide} transparent toneMapped={false} />
+          <meshBasicMaterial ref={frontMatRef} map={frontAsset.texture} side={THREE.FrontSide} transparent toneMapped={false} onUpdate={configureGlobeGlass} />
         </mesh>
         <mesh
           geometry={sharedGeometry}
