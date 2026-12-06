@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -40,6 +41,9 @@ export function useIntroSequence() {
 }
 
 const ASSEMBLY_DURATION_MS = 2150;
+const DOCK_TO_HERO_TEXT_MS = 1020;
+const HERO_TEXT_TO_NAV_MS = 580;
+const NAV_TO_COMPLETE_MS = 820;
 const GLOBE_READY_FALLBACK_MS = 1500;
 
 export function IntroSequenceProvider({ children }: { children: ReactNode }) {
@@ -48,7 +52,13 @@ export function IntroSequenceProvider({ children }: { children: ReactNode }) {
   const [globeReady, setGlobeReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const [assemblyFinished, setAssemblyFinished] = useState(false);
+  const startedTimersRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
 
   const markGlobeReady = useCallback(() => {
     setGlobeReady(true);
@@ -90,33 +100,32 @@ export function IntroSequenceProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(fallbackId);
   }, [consentGranted, globeReady, reducedMotion]);
 
-  // Hold the assembled globe at the center until the visitor scrolls.
+  // Run the choreographed timeline once consent is granted and the globe is ready
   useEffect(() => {
     if (!consentGranted || !globeReady || reducedMotion) return;
-    const timer = window.setTimeout(() => setAssemblyFinished(true), ASSEMBLY_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [consentGranted, globeReady, reducedMotion]);
+    if (phase === "complete" || startedTimersRef.current) return;
+
+    startedTimersRef.current = true;
+
+    const schedule = (fn: () => void, delayMs: number) => {
+      const id = window.setTimeout(fn, delayMs);
+      timersRef.current.push(id);
+    };
+
+    const tDock = ASSEMBLY_DURATION_MS;
+    const tHeroText = tDock + DOCK_TO_HERO_TEXT_MS;
+    const tNavOpen = tHeroText + HERO_TEXT_TO_NAV_MS;
+    const tComplete = tNavOpen + NAV_TO_COMPLETE_MS;
+
+    schedule(() => setPhase("globe-docking"), tDock);
+    schedule(() => setPhase("hero-text"), tHeroText);
+    schedule(() => setPhase("nav-open"), tNavOpen);
+    schedule(() => setPhase("complete"), tComplete);
+  }, [consentGranted, globeReady, reducedMotion, phase]);
 
   useEffect(() => {
-    if (!consentGranted || reducedMotion || !assemblyFinished) return;
-    const syncScroll = () => {
-      const hero = document.getElementById("intro");
-      if (!hero) return;
-      const distance = Math.max(1, hero.offsetHeight - window.innerHeight);
-      const progress = Math.max(0, Math.min(1, (window.scrollY - hero.offsetTop) / distance));
-      setPhase(progress < 0.02 ? "globe-assembling"
-        : progress < 0.52 ? "globe-docking"
-        : progress < 0.72 ? "hero-text"
-        : progress < 0.9 ? "nav-open" : "complete");
-    };
-    syncScroll();
-    window.addEventListener("scroll", syncScroll, { passive: true });
-    window.addEventListener("resize", syncScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", syncScroll);
-      window.removeEventListener("resize", syncScroll);
-    };
-  }, [consentGranted, reducedMotion, assemblyFinished]);
+    return () => clearAllTimers();
+  }, [clearAllTimers]);
 
   return (
     <IntroSequenceContext.Provider

@@ -112,7 +112,7 @@ export default function Navbar() {
   }, []);
 
   const showBubbleGlass = navStage === "bubble" || floating;
-  const effectiveStage = !navOpen ? "hidden" : reducedMotion ? "settled" : navStage;
+  const effectiveStage = reducedMotion && navOpen ? "settled" : navStage;
 
   const desktopAnimate = (() => {
     if (effectiveStage === "hidden") {
