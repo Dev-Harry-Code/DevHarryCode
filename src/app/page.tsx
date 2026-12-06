@@ -3,7 +3,6 @@ import Navbar from "@/components/navbar";
 import VideoBackground from "@/components/VideoBackground";
 import HeroSection from "@/components/HeroSection";
 import LiquidPreloader from "@/components/LiquidPreloader";
-import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
 import StackSection from "@/components/StackSection";
 import { IntroSequenceProvider } from "@/components/IntroSequenceProvider";
@@ -20,7 +19,6 @@ export default function Home() {
         <Navbar />
         <VideoBackground />
         <HeroSection />
-        <AboutSection />
         <ProjectSection />
         <StackSection />
         <Footer />

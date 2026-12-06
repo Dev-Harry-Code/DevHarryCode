@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { X } from "lucide-react";
 import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
+import AboutSection from "@/components/AboutSection";
 import DotMeshBackground from "@/components/DotMeshBackground";
 import HeroKeywordPreview, { type HeroKeyword } from "@/components/HeroKeywordPreview";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
@@ -122,7 +123,40 @@ export default function HeroSection() {
   const { phase, reducedMotion: contextReducedMotion } = useIntroSequence();
   const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
 
+  const transitionRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const scrollProgress = useMotionValue(0);
+  const easedProgress = useSpring(scrollProgress, { stiffness: 90, damping: 28, mass: 1 });
+  const [viewportWidth, setViewportWidth] = useState(1440);
+  const [globeMetrics, setGlobeMetrics] = useState({ center: 1100, radius: 250 });
+  const [transitionStarted, setTransitionStarted] = useState(false);
+  const [transitionMoving, setTransitionMoving] = useState(false);
+  const [terminalInteractive, setTerminalInteractive] = useState(false);
+
+  useEffect(() => {
+    let first = true;
+    const sync = () => {
+      const section = transitionRef.current;
+      if (!section) return;
+      const distance = Math.max(1, section.offsetHeight - window.innerHeight);
+      const progress = reducedMotion ? 0 : Math.max(0, Math.min(1, (window.scrollY - section.offsetTop) / distance));
+      setViewportWidth(window.innerWidth);
+      if (progress > 0.015) setTransitionStarted(true);
+      setTransitionMoving(progress > 0.015);
+      // The About anchor accounts for the sticky nav's scroll padding, so it
+      // lands just before 100%; allow input once the wipe is nearly complete.
+      setTerminalInteractive(progress > 0.9);
+      scrollProgress.set(progress);
+      if (first) { easedProgress.jump(progress); first = false; }
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [scrollProgress, easedProgress, reducedMotion]);
   const globeSlotRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [centerOffset, setCenterOffset] = useState<CenterOffset | null>(null);
@@ -139,6 +173,9 @@ export default function HeroSection() {
       const heroRect = hero.getBoundingClientRect();
       const slotRect = slot.getBoundingClientRect();
       if (!heroRect.width || !heroRect.height || !slotRect.width || !slotRect.height) return;
+      const estimatedCanvas = Math.max(352, Math.min(window.innerWidth * 0.52, window.innerHeight * 0.88, 1024));
+      const canvas = slot.querySelector("canvas");
+      setGlobeMetrics({ center: slotRect.left + slotRect.width / 2, radius: (canvas?.clientWidth || estimatedCanvas) * 0.32 });
       const slotCenterInHeroX = slotRect.left - heroRect.left + slotRect.width / 2;
       const slotCenterInHeroY = slotRect.top - heroRect.top + slotRect.height / 2;
       const entryCenterInHeroX = window.innerWidth / 2 - heroRect.left;
@@ -259,6 +296,19 @@ export default function HeroSection() {
     return { opacity: 1, x: 0, y: 0, scale: 1 };
   })();
 
+  const exitX = useTransform(easedProgress, [0, 0.15, 1], [0, viewportWidth * 0.055, -viewportWidth * 1.55]);
+  const exitRotate = useTransform(easedProgress, [0, 0.15, 1], [0, 6, -360]);
+  const exitScale = useTransform(easedProgress, [0, 0.15, 1], [1, 1, 1.65]);
+  const heroFade = useTransform(easedProgress, [0.05, 0.3], [1, 0]);
+  // The wipe follows the trailing edge of the rolling sphere, rather than
+  // revealing a separate rectangular panel ahead of it.
+  const wipeInset = useTransform([easedProgress, exitX, exitScale], (values) => {
+    const [progress, x, scale] = values as number[];
+    if (progress < 0.15) return 100;
+    return Math.max(0, Math.min(100, ((globeMetrics.center + x + globeMetrics.radius * scale) / viewportWidth) * 100));
+  });
+  const wipeClip = useTransform(wipeInset, (value) => `inset(0 0 0 ${value}%)`);
+
   const globeTransition = reducedMotion
     ? { duration: 0.25 }
     : phase === "waiting-consent"
@@ -270,7 +320,9 @@ export default function HeroSection() {
           : { duration: 0.95, ease: [0.65, 0, 0.35, 1] as const };
 
   return (
-    <section ref={heroRef} className="relative isolate z-10 flex min-h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]">
+    <div ref={transitionRef} className={reducedMotion ? "relative" : "relative h-[290svh]"}>
+    {!reducedMotion && <div id="about" className="pointer-events-none absolute top-[calc(100%-100svh)] h-px w-px" aria-hidden="true" />}
+    <section ref={heroRef} className={`${reducedMotion ? "relative min-h-svh" : "sticky top-0 h-svh"} isolate z-10 flex items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]`}>
       <motion.div
         initial={false}
         animate={{ opacity: stageRevealed ? 1 : 0 }}
@@ -282,15 +334,26 @@ export default function HeroSection() {
           dotSpacing={34}
           interactionRadius={210}
           accentColor="75, 146, 255"
-          interactive={stageRevealed && !isCardOpen}
+          interactive={stageRevealed && !isCardOpen && !transitionMoving}
         />
         <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_24%_48%,rgba(25,55,125,0.22),transparent_44%),linear-gradient(180deg,rgba(3,6,18,0.12),rgba(3,5,14,0.68))]" />
       </motion.div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">
-        <div
+      {!reducedMotion && transitionStarted && (
+        <motion.div
+          data-terminal-wipe
+          style={{ clipPath: wipeClip }}
+          inert={!terminalInteractive}
+          className="absolute inset-0 z-10 flex items-center justify-center bg-[#03040a]"
+        >
+          <AboutSection anchor={false} />
+        </motion.div>
+      )}
+      <div className="relative mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">
+        <motion.div
           className="relative z-20 min-w-0 max-w-3xl text-left lg:max-w-[72rem]"
-          style={{ pointerEvents: heroTextVisible && !isCardOpen ? "auto" : "none" }}
+          inert={transitionMoving}
+          style={{ opacity: reducedMotion ? 1 : heroFade, pointerEvents: heroTextVisible && !isCardOpen && !transitionMoving ? "auto" : "none" }}
         >
           <motion.div
             initial={false}
@@ -322,13 +385,15 @@ export default function HeroSection() {
               <a href={`mailto:${EMAIL}`} className="rounded-full border border-white/25 bg-white/[0.07] px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.6rem,1.1svh,0.8rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-white/90 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-white/[0.13] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">Let&apos;s Talk <span aria-hidden="true" className="ml-1 text-cyan-200">↗</span></a>
             </div>
           </motion.div>
-        </div>
+        </motion.div>
 
         {/* Un-transformed slot for measuring resting position; inner canvas translates smoothly via translate3d */}
         <div
           ref={globeSlotRef}
-          className="relative z-10 flex min-w-0 w-full items-center justify-center"
+          className="relative z-30 flex min-w-0 w-full items-center justify-center"
+          style={{ pointerEvents: transitionMoving ? "none" : undefined }}
         >
+          <motion.div data-globe-exit style={reducedMotion ? undefined : { x: exitX, rotate: exitRotate, scale: exitScale, willChange: "transform" }}>
           <motion.div
             initial={false}
             animate={globeAnimate}
@@ -339,6 +404,7 @@ export default function HeroSection() {
               selectedCard={selectedCard}
               onSelectCard={handleSelectCard}
             />
+          </motion.div>
           </motion.div>
         </div>
       </div>
@@ -355,5 +421,7 @@ export default function HeroSection() {
         )}
       </AnimatePresence>
     </section>
+    {reducedMotion && <AboutSection />}
+    </div>
   );
 }

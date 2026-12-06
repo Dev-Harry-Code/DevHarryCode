@@ -54,7 +54,7 @@ function SectionBody({ children }: { children: React.ReactNode }) {
   return <div className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">{children}</div>;
 }
 
-export default function AboutSection(): React.ReactElement {
+export default function AboutSection({ anchor = true }: { anchor?: boolean }): React.ReactElement {
   const sectionRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -538,7 +538,7 @@ export default function AboutSection(): React.ReactElement {
       `}</style>
       <motion.section
         ref={sectionRef}
-        id="about"
+        id={anchor ? "about" : undefined}
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
