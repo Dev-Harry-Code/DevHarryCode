@@ -145,8 +145,12 @@ export default function HeroSection() {
 
   const transitionRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const globeExitRef = useRef<HTMLDivElement>(null);
+  const selectionFrozenRef = useRef(false);
   const scrollProgress = useMotionValue(0);
-  const easedProgress = useSpring(scrollProgress, { stiffness: 75, damping: 30, mass: 1, restDelta: 0.0001 });
+  const easedProgress = useSpring(scrollProgress, { stiffness: 58, damping: 27, mass: 1, restDelta: 0.0001 });
+  const terminalScroll = useMotionValue(0);
+  const easedTerminalScroll = useSpring(terminalScroll, { stiffness: 58, damping: 27, mass: 1, restDelta: 0.0001 });
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [viewportHeight, setViewportHeight] = useState(900);
   const [globeMetrics, setGlobeMetrics] = useState({ x: 1100, y: 450, radius: 250 });
@@ -156,20 +160,28 @@ export default function HeroSection() {
   const [terminalOpened, setTerminalOpened] = useState(false);
   const [transitionStarted, setTransitionStarted] = useState(false);
   const [transitionMoving, setTransitionMoving] = useState(false);
+  const [terminalLeaving, setTerminalLeaving] = useState(false);
+  const [selectionOuterScale, setSelectionOuterScale] = useState(1);
 
   useEffect(() => {
     let first = true;
     const sync = () => {
       const section = transitionRef.current;
       if (!section) return;
-      const distance = Math.max(1, section.offsetHeight - window.innerHeight);
-      const progress = reducedMotion ? 0 : Math.max(0, Math.min(1, (window.scrollY - section.offsetTop) / distance));
+      if (selectionFrozenRef.current) return;
+      const terminalDistance = window.innerHeight * 1.8;
+      const distance = Math.max(1, section.offsetHeight - window.innerHeight - terminalDistance);
+      const offset = window.scrollY - section.offsetTop;
+      const progress = reducedMotion ? 0 : Math.max(0, Math.min(1, offset / distance));
+      const terminalExit = reducedMotion ? 0 : Math.max(0, Math.min(1, (offset - distance) / Math.max(1, terminalDistance)));
       setViewportWidth(window.innerWidth);
       setViewportHeight(window.innerHeight);
       if (progress > 0.015) setTransitionStarted(true);
       setTransitionMoving(progress > 0.015);
+      setTerminalLeaving(terminalExit > 0.02);
       scrollProgress.set(progress);
-      if (first) { easedProgress.jump(progress); first = false; }
+      terminalScroll.set(terminalExit);
+      if (first) { easedProgress.jump(progress); easedTerminalScroll.jump(terminalExit); first = false; }
     };
     sync();
     window.addEventListener("scroll", sync, { passive: true });
@@ -178,7 +190,7 @@ export default function HeroSection() {
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
     };
-  }, [scrollProgress, easedProgress, reducedMotion]);
+  }, [scrollProgress, easedProgress, terminalScroll, easedTerminalScroll, reducedMotion]);
   const globeSlotRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [centerOffset, setCenterOffset] = useState<CenterOffset | null>(null);
@@ -234,6 +246,8 @@ export default function HeroSection() {
       if (event.key === "Escape") {
         setCardOverlayVisible(false);
         setSelectedCard(null);
+        selectionFrozenRef.current = false;
+        easedProgress.set(scrollProgress.get());
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -242,15 +256,20 @@ export default function HeroSection() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedCard, reducedMotion]);
+  }, [selectedCard, reducedMotion, easedProgress, scrollProgress]);
 
   const handleSelectCard = (card: SelectedGlobeCard) => {
-    const slot = globeSlotRef.current;
-    if (slot) {
-      const slotRect = slot.getBoundingClientRect();
+    // Freeze the scroll-driven transform before measuring the moving globe.
+    selectionFrozenRef.current = true;
+    easedProgress.stop();
+    const globe = globeExitRef.current;
+    if (globe) {
+      const rect = globe.getBoundingClientRect();
+      const outerScale = globe.offsetWidth ? rect.width / globe.offsetWidth : 1;
+      setSelectionOuterScale(outerScale);
       setFocusOffset({
-        x: window.innerWidth / 2 - (slotRect.left + slotRect.width / 2),
-        y: window.innerHeight / 2 - (slotRect.top + slotRect.height / 2),
+        x: (window.innerWidth / 2 - (rect.left + rect.width / 2)) / outerScale,
+        y: (window.innerHeight / 2 - (rect.top + rect.height / 2)) / outerScale,
       });
     }
     setPreview(null);
@@ -261,6 +280,8 @@ export default function HeroSection() {
   const handleCloseCard = () => {
     setCardOverlayVisible(false);
     setSelectedCard(null);
+    selectionFrozenRef.current = false;
+    easedProgress.set(scrollProgress.get());
   };
 
   const positionPreview = (clientX: number, clientY: number, keyword: HeroKeyword) => {
@@ -303,7 +324,7 @@ export default function HeroSection() {
         opacity: stageRevealed ? 1 : 0,
         x: isCardOpen ? activeFocusOffset.x : 0,
         y: isCardOpen ? activeFocusOffset.y : 0,
-        scale: isCardOpen ? 2 : 1,
+        scale: isCardOpen ? 2 / selectionOuterScale : 1,
       };
     }
     if (phase === "waiting-consent" || !centerOffset) {
@@ -311,7 +332,7 @@ export default function HeroSection() {
     }
     if (isCardOpen) {
       // Shift back to viewport center at 200% zoom (motionGroup 2.0/1.66 * CSS 1.66 = 2.0x)
-      return { opacity: 1, x: activeFocusOffset.x, y: activeFocusOffset.y, scale: 1.66 };
+      return { opacity: 1, x: activeFocusOffset.x, y: activeFocusOffset.y, scale: 1.66 / selectionOuterScale };
     }
     if (phase === "globe-assembling") {
       return { opacity: 1, x: centerOffset.x, y: centerOffset.y, scale: 1 };
@@ -321,16 +342,18 @@ export default function HeroSection() {
 
   // The motion is driven by the same smoothed scroll value in both directions.
   const pathStops = [0, 0.22, 0.4, 0.58, 0.74, 0.9, 1];
-  const exitX = useTransform(easedProgress, p => smoothPath(p, pathStops,
-    [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.3, -viewportWidth * 2.05, -viewportWidth * 2.05]));
+  // Keep the rightward anticipation inside the viewport at each display scale.
+  const firstNudge = Math.min(viewportWidth * 0.075, Math.max(0, viewportWidth - globeMetrics.x - globeMetrics.radius * 0.93 - 12));
+  const secondNudge = Math.min(viewportWidth * 0.12, Math.max(firstNudge, viewportWidth - globeMetrics.x - globeMetrics.radius * 0.86 - 12));
+  const xStops = [0, firstNudge, secondNudge, -viewportWidth * 0.64, -viewportWidth * 1.38, -viewportWidth * 2.3, -viewportWidth * 2.3];
+  const exitX = useTransform(easedProgress, p => smoothPath(p, pathStops, xStops));
   const exitY = useTransform(easedProgress, p => smoothPath(p, pathStops,
-    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.22, -viewportHeight * 1.15, -viewportHeight * 1.15]));
+    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.34, -viewportHeight * 1.5, -viewportHeight * 1.5]));
   const exitScale = useTransform(easedProgress, p => smoothPath(p, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]));
   useMotionValueEvent(easedProgress, "change", (progress) => {
-    const x = smoothPath(progress, pathStops,
-      [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.3, -viewportWidth * 2.05, -viewportWidth * 2.05]);
+    const x = smoothPath(progress, pathStops, xStops);
     const y = smoothPath(progress, pathStops,
-      [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.22, -viewportHeight * 1.15, -viewportHeight * 1.15]);
+      [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.34, -viewportHeight * 1.5, -viewportHeight * 1.5]);
     const scale = smoothPath(progress, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]);
     // Trigger as soon as the entire spherical silhouette has left either edge.
     // A small safety margin prevents the terminal opening over the last card.
@@ -348,6 +371,10 @@ export default function HeroSection() {
     }
   });
 
+  const terminalY = useTransform(easedTerminalScroll, [0, 1], [0, -viewportHeight * 0.3]);
+  const terminalTilt = useTransform(easedTerminalScroll, [0, 0.9], [0, 65]);
+  const terminalOpacity = useTransform(easedTerminalScroll, [0.08, 0.9], [1, 0]);
+  const backdropY = useTransform(easedTerminalScroll, [0, 1], [0, -viewportHeight * 0.08]);
   const heroFade = useTransform(easedProgress, [0.12, 0.45], [1, 0]);
   const backdropOpacity = useTransform(easedProgress, [0.43, 0.56], [0, 1]);
   const backdropMask = useTransform([exitX, exitY, exitScale], values => {
@@ -371,8 +398,8 @@ export default function HeroSection() {
           : { duration: 0.95, ease: [0.65, 0, 0.35, 1] as const };
 
   return (
-    <div ref={transitionRef} className={reducedMotion ? "relative" : "relative h-[800svh]"}>
-    {!reducedMotion && <div id="about" className="pointer-events-none absolute top-[calc(100%-100svh)] h-px w-px" aria-hidden="true" />}
+    <div ref={transitionRef} className={reducedMotion ? "relative" : "relative h-[1250svh]"}>
+    {!reducedMotion && <div id="about" className="pointer-events-none absolute top-[calc(100%-280svh)] h-px w-px" aria-hidden="true" />}
     <section ref={heroRef} className={`${reducedMotion ? "relative min-h-svh" : "sticky top-0 h-svh"} isolate z-10 flex items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]`}>
       <motion.div
         initial={false}
@@ -397,10 +424,17 @@ export default function HeroSection() {
           style={{ opacity: backdropOpacity, maskImage: backdropMask, WebkitMaskImage: backdropMask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
           className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[linear-gradient(to_bottom,transparent_0%,#03040a_22%,#03040a_78%,transparent_100%)]"
         >
-          <TerminalBackdrop />
+          <motion.div className="absolute inset-[-12%]" style={{ y: backdropY }}>
+            <TerminalBackdrop />
+          </motion.div>
         </motion.div>
       )}
       {!reducedMotion && terminalMounted && (
+        <motion.div
+          data-terminal-parallax
+          style={{ y: terminalY, rotateX: terminalTilt, opacity: terminalOpacity, transformPerspective: 1200 }}
+          className="absolute inset-0 z-20 flex items-center justify-center"
+        >
         <motion.div
           data-terminal-opening
           initial={{ opacity: 0, y: 24, scale: 0.985, filter: "blur(8px)" }}
@@ -408,11 +442,12 @@ export default function HeroSection() {
             ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
             : { opacity: 0, y: 12, scale: 0.99, filter: "blur(4px)" }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          inert={!terminalOpened || !exitComplete}
-          aria-hidden={!terminalOpened || !exitComplete}
-          className="absolute inset-0 z-20 flex items-center justify-center"
+          inert={!terminalOpened || !exitComplete || terminalLeaving}
+          aria-hidden={!terminalOpened || !exitComplete || terminalLeaving}
+          className="absolute inset-0 flex items-center justify-center"
         >
           <AboutSection anchor={false} showBackdrop={false} />
+        </motion.div>
         </motion.div>
       )}
       <div className="relative mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">
@@ -457,9 +492,8 @@ export default function HeroSection() {
         <div
           ref={globeSlotRef}
           className="relative z-30 flex min-w-0 w-full items-center justify-center"
-          style={{ pointerEvents: transitionMoving ? "none" : undefined }}
         >
-          <motion.div data-globe-exit style={reducedMotion ? undefined : { x: exitX, y: exitY, scale: exitScale, willChange: "transform" }}>
+          <motion.div ref={globeExitRef} data-globe-exit style={reducedMotion ? undefined : { x: exitX, y: exitY, scale: exitScale, willChange: "transform" }}>
           <motion.div
             initial={false}
             animate={globeAnimate}
