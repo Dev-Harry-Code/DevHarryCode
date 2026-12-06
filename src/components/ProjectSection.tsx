@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import { ExternalLink, ArrowUpRight, X } from 'lucide-react';
 import { FaGithub as Github } from 'react-icons/fa';
 
@@ -211,6 +211,14 @@ export const ProjectSection: React.FC = () => {
   const pointerInside = useRef(false);
   const invalidateRef = useRef<(() => void) | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
+  const contentY = useTransform(smoothProgress, [0, 0.22, 0.72, 1], [90, 0, 0, -90]);
+  const contentTilt = useTransform(smoothProgress, [0, 0.22, 0.75, 1], [-6, 0, 0, 7]);
+  const contentOpacity = useTransform(smoothProgress, [0, 0.18, 0.82, 1], [0.65, 1, 1, 0.55]);
+  const backgroundY = useTransform(smoothProgress, [0, 1], [-55, 55]);
+  const headingY = useTransform(smoothProgress, [0, 1], [32, -32]);
   const [canvasVisible, setCanvasVisible] = useState(false);
   const [isMobileDevice, setIsMobileDevice] = useState(false);
   const isScrolling = useRef(false);
@@ -278,7 +286,7 @@ export const ProjectSection: React.FC = () => {
       onPointerLeave={handlePointerLeave}
       className="dark relative min-h-screen w-full scroll-mt-24 bg-[#030303] py-20 px-6 text-foreground select-none [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)] [WebkitMaskImage:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)]"
     >
-      <div className="absolute inset-0 pointer-events-none z-0">
+      <motion.div data-project-background style={reducedMotion ? undefined : { y: backgroundY }} className="absolute inset-x-0 -inset-y-16 pointer-events-none z-0">
         <Canvas
           frameloop={canvasVisible ? "demand" : "never"}
           dpr={isMobileDevice ? 1 : [1, 1.25]}
@@ -296,10 +304,10 @@ export const ProjectSection: React.FC = () => {
             invalidateRef={invalidateRef}
           />
         </Canvas>
-      </div>
+      </motion.div>
 
       <div className="relative z-10 max-w-7xl mx-auto">
-        <div className="mb-16">
+        <motion.div data-project-heading style={reducedMotion ? undefined : { y: headingY }} className="mb-16">
           <motion.h2 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -315,9 +323,9 @@ export const ProjectSection: React.FC = () => {
           >
             An interactive bento showcase styled with liquid glass elements and WebGL dynamics.
           </motion.p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-12 gap-[clamp(1rem,2vw,1.5rem)] auto-rows-[clamp(200px,27svh,280px)]">
+        <motion.div data-project-parallax style={reducedMotion ? undefined : { y: contentY, rotateX: contentTilt, opacity: contentOpacity, transformPerspective: 1400 }} className="grid grid-cols-12 gap-[clamp(1rem,2vw,1.5rem)] auto-rows-[clamp(200px,27svh,280px)]">
           {PROJECTS.map((project, index) => (
             <ProjectCard
               key={project.id}
@@ -326,7 +334,7 @@ export const ProjectSection: React.FC = () => {
               onSelect={() => setSelectedProject(project)}
             />
           ))}
-        </div>
+        </motion.div>
       </div>
 
       <AnimatePresence>

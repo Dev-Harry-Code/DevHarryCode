@@ -1,19 +1,23 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowUpRight, Coffee, Heart } from "lucide-react";
 import Link from "next/link";
 
 export default function Footer() {
+  const footerRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] });
+  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
+  const y = useTransform(progress, [0, 1], [65, 0]);
+  const rotateX = useTransform(progress, [0, 1], [-5, 0]);
+  const opacity = useTransform(progress, [0, 1], [0.65, 1]);
   return (
-    <motion.footer
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
+    <footer ref={footerRef}
       className="relative z-10 overflow-hidden border-t border-white/10 bg-black px-6 pb-10 pt-20 text-white sm:pb-12 sm:pt-28"
     >
-      <div className="mx-auto max-w-7xl">
+      <motion.div data-footer-parallax style={reducedMotion ? undefined : { y, rotateX, opacity, transformPerspective: 1400 }} className="mx-auto max-w-7xl">
         <div className="flex flex-col items-start justify-between gap-12 md:flex-row md:items-end">
           <div>
             <Link
@@ -44,7 +48,7 @@ export default function Footer() {
           <span>© 2026 DevHarryCode</span>
           <span>Creative engineering / shipped with intent</span>
         </div>
-      </div>
-    </motion.footer>
+      </motion.div>
+    </footer>
   );
 }
