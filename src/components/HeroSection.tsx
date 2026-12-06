@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
+import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
 import DotMeshBackground from "@/components/DotMeshBackground";
 import HeroKeywordPreview, { type HeroKeyword } from "@/components/HeroKeywordPreview";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
@@ -86,6 +87,7 @@ function GlobeCardOverlay({
               }`}
             />
 
+            <div className="absolute inset-0 pointer-events-none"><GlassSurface radius={24} imageUrl={highResUrl} /></div>
             <button
               type="button"
               onClick={onClose}

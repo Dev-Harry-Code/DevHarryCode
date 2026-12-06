@@ -1,6 +1,7 @@
 "use client";
 import React, { useRef, useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
+import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
@@ -430,6 +431,8 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/80 to-transparent" />
       </div>
+
+      <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl"><GlassSurface radius={16} /></div>
 
       <motion.div
         className="pointer-events-none absolute -inset-px z-10 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 [transform:translateZ(10px)]"

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MapPin, Mail, Volume2, VolumeX, Copy, Check, X, Minus, Plus, Command } from 'lucide-react';
 import { FaGithub, FaLinkedin } from 'react-icons/fa6';
 
+import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -564,6 +565,7 @@ export default function AboutSection(): React.ReactElement {
             getContainerStyles()
           )}
         >
+          <GlassSurface radius={12} />
           <div className="terminal-fluid" aria-hidden="true">
             <span className="terminal-fluid__blob terminal-fluid__blob--violet" />
             <span className="terminal-fluid__blob terminal-fluid__blob--blue" />
