@@ -157,24 +157,6 @@ export default function HeroSection() {
   const [transitionStarted, setTransitionStarted] = useState(false);
   const [transitionMoving, setTransitionMoving] = useState(false);
 
-  useMotionValueEvent(easedProgress, "change", (value) => {
-    const next = exitCompleteRef.current ? value > 0.87 : value >= 0.9;
-    if (next !== exitCompleteRef.current) {
-      exitCompleteRef.current = next;
-      setExitComplete(next);
-      if (!next) setTerminalOpened(false);
-    }
-  });
-
-  useEffect(() => {
-    if (!exitComplete || reducedMotion) return;
-    const timer = window.setTimeout(() => {
-      setTerminalMounted(true);
-      setTerminalOpened(true);
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [exitComplete, reducedMotion]);
-
   useEffect(() => {
     let first = true;
     const sync = () => {
@@ -340,11 +322,33 @@ export default function HeroSection() {
   // The motion is driven by the same smoothed scroll value in both directions.
   const pathStops = [0, 0.22, 0.4, 0.58, 0.74, 0.9, 1];
   const exitX = useTransform(easedProgress, p => smoothPath(p, pathStops,
-    [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.27, -viewportWidth * 1.9, -viewportWidth * 1.9]));
+    [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.3, -viewportWidth * 2.05, -viewportWidth * 2.05]));
   const exitY = useTransform(easedProgress, p => smoothPath(p, pathStops,
-    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.16, viewportHeight * 0.07, 0, 0]));
-  const exitRotate = useTransform(easedProgress, p => smoothPath(p, pathStops, [0, 4, 12, -55, -220, -360, -360]));
-  const exitScale = useTransform(easedProgress, p => smoothPath(p, pathStops, [1, 0.93, 0.86, 1.13, 1.8, 2.15, 2.15]));
+    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.22, -viewportHeight * 1.15, -viewportHeight * 1.15]));
+  const exitRotate = useTransform(easedProgress, p => smoothPath(p, pathStops, [0, 4, 12, -160, -440, -720, -720]));
+  const exitScale = useTransform(easedProgress, p => smoothPath(p, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]));
+  useMotionValueEvent(easedProgress, "change", (progress) => {
+    const x = smoothPath(progress, pathStops,
+      [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.3, -viewportWidth * 2.05, -viewportWidth * 2.05]);
+    const y = smoothPath(progress, pathStops,
+      [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.22, -viewportHeight * 1.15, -viewportHeight * 1.15]);
+    const scale = smoothPath(progress, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]);
+    // Trigger as soon as the entire spherical silhouette has left either edge.
+    // A small safety margin prevents the terminal opening over the last card.
+    const radius = globeMetrics.radius * scale * 1.08;
+    const offscreen = progress > 0.5 && (globeMetrics.x + x + radius < -8 || globeMetrics.y + y + radius < -8);
+    if (offscreen !== exitCompleteRef.current) {
+      exitCompleteRef.current = offscreen;
+      setExitComplete(offscreen);
+      if (offscreen) {
+        setTerminalMounted(true);
+        setTerminalOpened(true);
+      } else {
+        setTerminalOpened(false);
+      }
+    }
+  });
+
   const heroFade = useTransform(easedProgress, [0.12, 0.45], [1, 0]);
   const backdropOpacity = useTransform(easedProgress, [0.43, 0.56], [0, 1]);
   const backdropMask = useTransform([exitX, exitY, exitScale], values => {
