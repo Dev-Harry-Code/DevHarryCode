@@ -325,7 +325,6 @@ export default function HeroSection() {
     [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.3, -viewportWidth * 2.05, -viewportWidth * 2.05]));
   const exitY = useTransform(easedProgress, p => smoothPath(p, pathStops,
     [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.22, -viewportHeight * 1.15, -viewportHeight * 1.15]));
-  const exitRotate = useTransform(easedProgress, p => smoothPath(p, pathStops, [0, 4, 12, -160, -440, -720, -720]));
   const exitScale = useTransform(easedProgress, p => smoothPath(p, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]));
   useMotionValueEvent(easedProgress, "change", (progress) => {
     const x = smoothPath(progress, pathStops,
@@ -404,11 +403,11 @@ export default function HeroSection() {
       {!reducedMotion && terminalMounted && (
         <motion.div
           data-terminal-opening
-          initial={{ opacity: 0, scaleX: 0.04, scaleY: 0.015 }}
+          initial={{ opacity: 0, y: 24, scale: 0.985, filter: "blur(8px)" }}
           animate={terminalOpened && exitComplete
-            ? { opacity: [0, 1, 1, 1], scaleX: [0.04, 0.4, 1.04, 1], scaleY: [0.015, 0.06, 0.6, 1] }
-            : { opacity: 0, scaleX: 0.04, scaleY: 0.015 }}
-          transition={{ duration: 1.05, times: [0, 0.25, 0.7, 1], ease: [0.22, 1, 0.36, 1] }}
+            ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+            : { opacity: 0, y: 12, scale: 0.99, filter: "blur(4px)" }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           inert={!terminalOpened || !exitComplete}
           aria-hidden={!terminalOpened || !exitComplete}
           className="absolute inset-0 z-20 flex items-center justify-center"
@@ -460,7 +459,7 @@ export default function HeroSection() {
           className="relative z-30 flex min-w-0 w-full items-center justify-center"
           style={{ pointerEvents: transitionMoving ? "none" : undefined }}
         >
-          <motion.div data-globe-exit style={reducedMotion ? undefined : { x: exitX, y: exitY, rotate: exitRotate, scale: exitScale, willChange: "transform" }}>
+          <motion.div data-globe-exit style={reducedMotion ? undefined : { x: exitX, y: exitY, scale: exitScale, willChange: "transform" }}>
           <motion.div
             initial={false}
             animate={globeAnimate}
@@ -469,6 +468,7 @@ export default function HeroSection() {
           >
             <ProjectSphereCanvas
               selectedCard={selectedCard}
+              exitProgress={easedProgress}
               onSelectCard={handleSelectCard}
             />
           </motion.div>

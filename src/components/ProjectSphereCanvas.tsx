@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import type { MotionValue } from "framer-motion";
 import { useInertiaDrag } from "@/components/useInertiaDrag";
 import { useIntroSequence, type IntroPhase } from "@/components/IntroSequenceProvider";
 import { globePalettes, pexelsPhotoIds, type GlobeProject } from "@/lib/globe-data";
@@ -550,7 +551,9 @@ function Globe({
   isMobile,
   selectedCard,
   onSelectCard,
+  exitProgress,
 }: {
+  exitProgress?: MotionValue<number>;
   introPhase: IntroPhase;
   reducedMotion: boolean;
   isMobile: boolean;
@@ -564,6 +567,7 @@ function Globe({
   const pointer = useRef({ x: 0, y: 0 });
   const sphereHovered = useRef(false);
   const assemblyClockRef = useRef(0);
+  const spinSpeedRef = useRef(0.085);
   const dockClockRef = useRef(0);
   const uploadQueueRef = useRef<(() => void)[]>([]);
   const drag = useInertiaDrag(dragGroup, Boolean(selectedCard));
@@ -757,7 +761,12 @@ function Globe({
           group.current.rotation.y += dt * spinSpeed;
           group.current.rotation.x = Math.sin(assemblyProgress * Math.PI) * 0.06 * (1 - assemblyProgress);
         } else {
-          group.current.rotation.y += dt * 0.085;
+          // Accelerate the existing Y-axis orbit, not the screen-space globe.
+          // Selection still takes the branch above and remains frozen.
+          const progress = reducedMotion ? 0 : (exitProgress?.get() ?? 0);
+          const acceleration = THREE.MathUtils.smoothstep(progress, 0.12, 0.72);
+          spinSpeedRef.current = THREE.MathUtils.damp(spinSpeedRef.current, 0.085 + acceleration * 1.4, 4, dt);
+          group.current.rotation.y += dt * spinSpeedRef.current;
           group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, 0, 4, dt);
         }
       }
@@ -845,7 +854,9 @@ function Globe({
 export default function ProjectSphereCanvas({
   selectedCard = null,
   onSelectCard,
+  exitProgress,
 }: {
+  exitProgress?: MotionValue<number>;
   selectedCard?: SelectedGlobeCard | null;
   onSelectCard?: (card: SelectedGlobeCard) => void;
 }) {
@@ -929,6 +940,7 @@ export default function ProjectSphereCanvas({
         <ambientLight intensity={1} />
         <Globe
           introPhase={phase}
+          exitProgress={exitProgress}
           reducedMotion={reducedMotion}
           isMobile={isMobile}
           selectedCard={selectedCard}
