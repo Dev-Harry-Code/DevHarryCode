@@ -918,7 +918,7 @@ export default function ProjectSphereCanvas({
         className={styles.canvas}
         frameloop={pauseCanvas ? "demand" : "always"}
         resize={{ scroll: false }}
-        camera={{ position: [0, 0, 15.4], fov: 48 }}
+        camera={{ position: [0, 0, 15.4], fov: 52 }}
         dpr={isMobile ? 1 : [1, 1.25]}
         gl={{
           alpha: true,

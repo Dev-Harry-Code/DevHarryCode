@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion, easeInOut, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { X } from "lucide-react";
 import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
-import AboutSection from "@/components/AboutSection";
+import AboutSection, { TerminalBackdrop } from "@/components/AboutSection";
 import DotMeshBackground from "@/components/DotMeshBackground";
 import HeroKeywordPreview, { type HeroKeyword } from "@/components/HeroKeywordPreview";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
@@ -20,6 +20,26 @@ const EMAIL = "dev.harshalsharma@gmail.com";
 
 function clampPreview(value: number, max: number, size: number) {
   return Math.max(16, Math.min(value, Math.max(16, max - size - 16)));
+}
+
+// Piecewise cubic Hermite interpolation keeps velocity continuous at each
+// waypoint, rather than stopping and accelerating on every scroll segment.
+function smoothPath(progress: number, stops: number[], values: number[]) {
+  const p = Math.max(stops[0], Math.min(stops[stops.length - 1], progress));
+  let i = 0;
+  while (i < stops.length - 2 && p > stops[i + 1]) i++;
+  const slope = (a: number, b: number) => (values[b] - values[a]) / (stops[b] - stops[a]);
+  const tangent = (n: number) => {
+    if (n === 0 || n === stops.length - 1) return 0;
+    const before = slope(n - 1, n), after = slope(n, n + 1);
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  };
+  const span = stops[i + 1] - stops[i];
+  const t = (p - stops[i]) / span;
+  return (2 * t ** 3 - 3 * t ** 2 + 1) * values[i]
+    + (t ** 3 - 2 * t ** 2 + t) * span * tangent(i)
+    + (-2 * t ** 3 + 3 * t ** 2) * values[i + 1]
+    + (t ** 3 - t ** 2) * span * tangent(i + 1);
 }
 
 function GlobeCardOverlay({
@@ -126,12 +146,34 @@ export default function HeroSection() {
   const transitionRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const scrollProgress = useMotionValue(0);
-  const easedProgress = useSpring(scrollProgress, { stiffness: 65, damping: 25, mass: 1 });
+  const easedProgress = useSpring(scrollProgress, { stiffness: 75, damping: 30, mass: 1, restDelta: 0.0001 });
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [viewportHeight, setViewportHeight] = useState(900);
+  const [globeMetrics, setGlobeMetrics] = useState({ x: 1100, y: 450, radius: 250 });
+  const exitCompleteRef = useRef(false);
+  const [exitComplete, setExitComplete] = useState(false);
+  const [terminalMounted, setTerminalMounted] = useState(false);
+  const [terminalOpened, setTerminalOpened] = useState(false);
   const [transitionStarted, setTransitionStarted] = useState(false);
   const [transitionMoving, setTransitionMoving] = useState(false);
-  const [terminalInteractive, setTerminalInteractive] = useState(false);
+
+  useMotionValueEvent(easedProgress, "change", (value) => {
+    const next = exitCompleteRef.current ? value > 0.87 : value >= 0.9;
+    if (next !== exitCompleteRef.current) {
+      exitCompleteRef.current = next;
+      setExitComplete(next);
+      if (!next) setTerminalOpened(false);
+    }
+  });
+
+  useEffect(() => {
+    if (!exitComplete || reducedMotion) return;
+    const timer = window.setTimeout(() => {
+      setTerminalMounted(true);
+      setTerminalOpened(true);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [exitComplete, reducedMotion]);
 
   useEffect(() => {
     let first = true;
@@ -144,9 +186,6 @@ export default function HeroSection() {
       setViewportHeight(window.innerHeight);
       if (progress > 0.015) setTransitionStarted(true);
       setTransitionMoving(progress > 0.015);
-      // The About anchor accounts for the sticky nav's scroll padding, so it
-      // lands just before 100%; allow input once the reveal is nearly complete.
-      setTerminalInteractive(progress > 0.9);
       scrollProgress.set(progress);
       if (first) { easedProgress.jump(progress); first = false; }
     };
@@ -174,6 +213,10 @@ export default function HeroSection() {
       const heroRect = hero.getBoundingClientRect();
       const slotRect = slot.getBoundingClientRect();
       if (!heroRect.width || !heroRect.height || !slotRect.width || !slotRect.height) return;
+      // Match the responsive canvas CSS, rather than its transient default
+      // 300px size before the WebGL canvas has completed its first resize.
+      const canvasSize = Math.max(380, Math.min(window.innerWidth * 0.56, window.innerHeight * 0.95, 1104));
+      setGlobeMetrics({ x: slotRect.left + slotRect.width / 2, y: slotRect.top + slotRect.height / 2, radius: canvasSize * 0.32 });
       const slotCenterInHeroX = slotRect.left - heroRect.left + slotRect.width / 2;
       const slotCenterInHeroY = slotRect.top - heroRect.top + slotRect.height / 2;
       const entryCenterInHeroX = window.innerWidth / 2 - heroRect.left;
@@ -294,17 +337,25 @@ export default function HeroSection() {
     return { opacity: 1, x: 0, y: 0, scale: 1 };
   })();
 
-  // A long, reversible scroll path: withdraw, dip, then roll forward and out.
-  const pathStops = [0, 0.22, 0.4, 0.6, 0.8, 1];
-  const pathEasing = { ease: [easeInOut, easeInOut, easeInOut, easeInOut, easeInOut] };
-  const exitX = useTransform(easedProgress, pathStops,
-    [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.05, -viewportWidth * 0.75, -viewportWidth * 1.8], pathEasing);
-  const exitY = useTransform(easedProgress, pathStops,
-    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.16, viewportHeight * 0.08, 0], pathEasing);
-  const exitRotate = useTransform(easedProgress, pathStops, [0, 4, 12, -28, -180, -360], pathEasing);
-  const exitScale = useTransform(easedProgress, pathStops, [1, 0.93, 0.86, 1.08, 1.65, 2.15], pathEasing);
+  // The motion is driven by the same smoothed scroll value in both directions.
+  const pathStops = [0, 0.22, 0.4, 0.58, 0.74, 0.9, 1];
+  const exitX = useTransform(easedProgress, p => smoothPath(p, pathStops,
+    [0, viewportWidth * 0.045, viewportWidth * 0.07, -viewportWidth * 0.64, -viewportWidth * 1.27, -viewportWidth * 1.9, -viewportWidth * 1.9]));
+  const exitY = useTransform(easedProgress, p => smoothPath(p, pathStops,
+    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.16, viewportHeight * 0.07, 0, 0]));
+  const exitRotate = useTransform(easedProgress, p => smoothPath(p, pathStops, [0, 4, 12, -55, -220, -360, -360]));
+  const exitScale = useTransform(easedProgress, p => smoothPath(p, pathStops, [1, 0.93, 0.86, 1.13, 1.8, 2.15, 2.15]));
   const heroFade = useTransform(easedProgress, [0.12, 0.45], [1, 0]);
-  const terminalFade = useTransform(easedProgress, [0.4, 0.84], [0, 1]);
+  const backdropOpacity = useTransform(easedProgress, [0.43, 0.56], [0, 1]);
+  const backdropMask = useTransform([exitX, exitY, exitScale], values => {
+    const [x, y, scale] = values as number[];
+    const cx = globeMetrics.x + x;
+    const cy = globeMetrics.y + y;
+    const radius = globeMetrics.radius * scale;
+    // Reveal only behind the globe: a soft circular edge intersects a soft
+    // left-to-right boundary, following the ball's actual animated position.
+    return `radial-gradient(circle ${radius}px at ${cx}px ${cy}px, transparent 68%, black 120%), linear-gradient(to right, transparent ${cx}px, black ${cx + radius * 0.8}px)`;
+  });
 
   const globeTransition = reducedMotion
     ? { duration: 0.25 }
@@ -317,7 +368,7 @@ export default function HeroSection() {
           : { duration: 0.95, ease: [0.65, 0, 0.35, 1] as const };
 
   return (
-    <div ref={transitionRef} className={reducedMotion ? "relative" : "relative h-[480svh]"}>
+    <div ref={transitionRef} className={reducedMotion ? "relative" : "relative h-[800svh]"}>
     {!reducedMotion && <div id="about" className="pointer-events-none absolute top-[calc(100%-100svh)] h-px w-px" aria-hidden="true" />}
     <section ref={heroRef} className={`${reducedMotion ? "relative min-h-svh" : "sticky top-0 h-svh"} isolate z-10 flex items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]`}>
       <motion.div
@@ -338,12 +389,27 @@ export default function HeroSection() {
 
       {!reducedMotion && transitionStarted && (
         <motion.div
-          data-terminal-reveal
-          style={{ opacity: terminalFade }}
-          inert={!terminalInteractive}
-          className="absolute inset-0 z-10 flex items-center justify-center bg-[linear-gradient(to_bottom,transparent_0%,#03040a_22%,#03040a_78%,transparent_100%)]"
+          data-terminal-background
+          aria-hidden="true"
+          style={{ opacity: backdropOpacity, maskImage: backdropMask, WebkitMaskImage: backdropMask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[linear-gradient(to_bottom,transparent_0%,#03040a_22%,#03040a_78%,transparent_100%)]"
         >
-          <AboutSection anchor={false} />
+          <TerminalBackdrop />
+        </motion.div>
+      )}
+      {!reducedMotion && terminalMounted && (
+        <motion.div
+          data-terminal-opening
+          initial={{ opacity: 0, scaleX: 0.04, scaleY: 0.015 }}
+          animate={terminalOpened && exitComplete
+            ? { opacity: [0, 1, 1, 1], scaleX: [0.04, 0.4, 1.04, 1], scaleY: [0.015, 0.06, 0.6, 1] }
+            : { opacity: 0, scaleX: 0.04, scaleY: 0.015 }}
+          transition={{ duration: 1.05, times: [0, 0.25, 0.7, 1], ease: [0.22, 1, 0.36, 1] }}
+          inert={!terminalOpened || !exitComplete}
+          aria-hidden={!terminalOpened || !exitComplete}
+          className="absolute inset-0 z-20 flex items-center justify-center"
+        >
+          <AboutSection anchor={false} showBackdrop={false} />
         </motion.div>
       )}
       <div className="relative mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">

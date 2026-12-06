@@ -54,7 +54,21 @@ function SectionBody({ children }: { children: React.ReactNode }) {
   return <div className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">{children}</div>;
 }
 
-export default function AboutSection({ anchor = true }: { anchor?: boolean }): React.ReactElement {
+export function TerminalBackdrop() {
+  return (
+    <div className="starfield" aria-hidden="true">
+      <div className="stars stars-1" />
+      <div className="stars stars-2" />
+      <span className="shooting-star shooting-star--one" />
+      <span className="shooting-star shooting-star--two" />
+      <span className="shooting-star shooting-star--three" />
+      <span className="shooting-star shooting-star--four" />
+      <div className="starfield-fade" />
+    </div>
+  );
+}
+
+export default function AboutSection({ anchor = true, showBackdrop = true }: { anchor?: boolean; showBackdrop?: boolean }): React.ReactElement {
   const sectionRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -549,15 +563,7 @@ export default function AboutSection({ anchor = true }: { anchor?: boolean }): R
           windowState === 'maximized' ? 'min-h-screen' : 'min-h-[min(520px,82svh)] sm:min-h-[min(650px,84svh)]'
         )}
       >
-        <div className="starfield" aria-hidden="true">
-          <div className="stars stars-1" />
-          <div className="stars stars-2" />
-          <span className="shooting-star shooting-star--one" />
-          <span className="shooting-star shooting-star--two" />
-          <span className="shooting-star shooting-star--three" />
-          <span className="shooting-star shooting-star--four" />
-          <div className="starfield-fade" />
-        </div>
+        {showBackdrop && <TerminalBackdrop />}
         <Card
           ref={sectionRef}
           className={cn(
