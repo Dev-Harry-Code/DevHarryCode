@@ -5,6 +5,7 @@ import HeroSection from "@/components/HeroSection";
 import LiquidPreloader from "@/components/LiquidPreloader";
 import Footer from "@/components/Footer";
 import StackSection from "@/components/StackSection";
+import ServicesSection from "@/components/ServicesSection";
 import { IntroSequenceProvider } from "@/components/IntroSequenceProvider";
 
 const ProjectSection = dynamic(
@@ -20,6 +21,7 @@ export default function Home() {
         <VideoBackground />
         <HeroSection />
         <ProjectSection />
+        <ServicesSection />
         <StackSection />
         <Footer />
         <LiquidPreloader />
