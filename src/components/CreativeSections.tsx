@@ -1,60 +1,116 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowDownRight, ArrowUpRight, Asterisk, Code2, Layers3, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import styles from "./CreativeSections.module.css";
 
-const principles = [
-  { number: "01", icon: Sparkles, title: "Imagine", text: "Start with a question. Find the idea worth bringing to life." },
-  { number: "02", icon: Layers3, title: "Shape", text: "Give the idea a visual language, a rhythm, and a reason to exist." },
-  { number: "03", icon: Code2, title: "Build", text: "Turn experiments into interactive experiences, one detail at a time." },
-];
+type BuildPart = {
+  title: string;
+  label: string;
+  note: string;
+  href: string;
+  image: string;
+  alt: string;
+  position: string;
+};
 
-function OrbitalArtwork() {
-  return (
-    <div className={styles.orbit} aria-hidden="true">
-      <div className={styles.orbitGrid} />
-      <div className={styles.orbitRing} />
-      <div className={`${styles.orbitRing} ${styles.orbitRingTwo}`} />
-      <div className={`${styles.orbitRing} ${styles.orbitRingThree}`} />
-      <div className={styles.orbitCore}><Asterisk strokeWidth={0.8} /></div>
-      <span className={styles.orbitDot} />
-      <span className={styles.orbitLabel}>IDEAS IN MOTION <span>↗</span></span>
-      <span className={styles.orbitCoordinates}>CREATIVE / ENGINEERING<br />DESIGN × CODE</span>
-    </div>
-  );
-}
+const buildParts: BuildPart[] = [
+  {
+    title: "The globe",
+    label: "Three.js, scroll-linked",
+    note: "One object carries the whole opening. It turns on its own axis, follows the page, and still answers the pointer.",
+    href: "#about",
+    image: "/assets/matrix/matrix-07.jpg",
+    position: "50% 50%",
+    alt: "A circuit board lit in pale blue",
+  },
+  {
+    title: "The terminal",
+    label: "React, command line",
+    note: "The about section opens a shell you can type into. Ask for a bio, a skill list, or the projects.",
+    href: "#about",
+    image: "/assets/programmer/programmer-03.jpg",
+    position: "50% 45%",
+    alt: "Source code on a dark screen",
+  },
+  {
+    title: "The work",
+    label: "Selected builds",
+    note: "Project cards that tilt, lift and open in place, without leaving the page you were reading.",
+    href: "#projects",
+    image: "/assets/programmer/programmer-05.jpg",
+    position: "50% 40%",
+    alt: "A developer working at a laptop",
+  },
+];
 
 export function CreativePractice() {
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
+  const [active, setActive] = useState(0);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28 });
-  const artworkY = useTransform(progress, [0, 1], [60, -60]);
-  const headingY = useTransform(progress, [0, 1], [28, -28]);
+  const progress = useSpring(scrollYProgress, { stiffness: 60, damping: 26 });
+  const previewY = useTransform(progress, [0, 1], [30, -30]);
   return (
-    <section id="approach" ref={sectionRef} className={styles.practice}>
-      <div className={styles.practiceInner}>
-        <div className={styles.sectionMeta}><span>THE SPACE BETWEEN</span><span>01 / CREATIVE PRACTICE</span></div>
+    <section id="approach" ref={sectionRef} className={styles.practice} aria-labelledby="approach-title">
+      <div className={styles.inner}>
+        <div className={styles.meta}>
+          <span>DevHarryCode / Practice</span>
+          <span>Built in the browser, one experiment at a time</span>
+        </div>
         <div className={styles.practiceGrid}>
           <div className={styles.practiceCopy}>
-            <motion.div style={reducedMotion ? undefined : { y: headingY }}>
-              <p className={styles.eyebrow}><span /> A LITTLE ABOUT THE PROCESS</p>
-              <h2>Where logic<br /><em>meets feeling.</em></h2>
-              <p className={styles.intro}>Code is the material. Curiosity is the starting point. The interesting part happens when the two meet.</p>
-              <a href="#projects" className={styles.inlineLink}>EXPLORE THE WORK <ArrowUpRight size={17} /></a>
-            </motion.div>
+            <h2 id="approach-title">Making the web feel less like a document.</h2>
+            <p>
+              I&apos;m Harshal. Most of what I learn starts as a small experiment, then grows into an interface
+              someone can use. This site is the same idea at full size.
+            </p>
+            <a href="#about" className={styles.textLink}>
+              Ask the terminal something <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
           </div>
-          <motion.div className={styles.orbitWrap} style={reducedMotion ? undefined : { y: artworkY }}><OrbitalArtwork /></motion.div>
+          <motion.figure className={styles.preview} style={reducedMotion ? undefined : { y: previewY }}>
+            <div className={styles.previewFrame}>
+              {buildParts.map((part, index) => (
+                <Image
+                  key={part.title}
+                  src={part.image}
+                  alt={active === index ? part.alt : ""}
+                  fill
+                  sizes="(max-width: 1000px) 90vw, 44vw"
+                  className={styles.previewImage}
+                  style={{ opacity: active === index ? 1 : 0, objectPosition: part.position }}
+                />
+              ))}
+            </div>
+            <figcaption>
+              <span>{buildParts[active].label}</span>
+              <span>{String(active + 1).padStart(2, "0")} / {String(buildParts.length).padStart(2, "0")}</span>
+            </figcaption>
+          </motion.figure>
         </div>
-        <div className={styles.principles}>
-          {principles.map(({ number, icon: Icon, title, text }) => (
-            <article className={styles.principle} key={number}>
-              <div className={styles.principleTop}><span>{number} /</span><Icon size={21} strokeWidth={1.3} /></div>
-              <h3>{title}<span>.</span></h3><p>{text}</p>
-            </article>
-          ))}
+        <div className={styles.index}>
+          <p className={styles.indexLabel}>Three parts of the build</p>
+          <ul>
+            {buildParts.map((part, index) => (
+              <li key={part.title}>
+                <a
+                  href={part.href}
+                  className={styles.indexRow}
+                  data-active={active === index}
+                  onMouseEnter={() => setActive(index)}
+                  onFocus={() => setActive(index)}
+                >
+                  <span className={styles.indexNumber}>{String(index + 1).padStart(2, "0")}</span>
+                  <span className={styles.indexTitle}>{part.title}</span>
+                  <span className={styles.indexNote}>{part.note}</span>
+                  <ArrowUpRight size={20} aria-hidden="true" className={styles.indexArrow} />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
@@ -62,29 +118,33 @@ export function CreativePractice() {
 }
 
 export function CreativeContact() {
-  const ref = useRef<HTMLElement>(null);
-  const reducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28 });
-  const wordY = useTransform(progress, [0, 1], [55, -55]);
   return (
-    <section ref={ref} className={styles.contact} id="contact">
-      <div className={styles.contactGlow} aria-hidden="true" />
-      <div className={styles.contactInner}>
-        <div className={styles.sectionMeta}><span>HAVE AN IDEA?</span><span>02 / WHAT&apos;S NEXT</span></div>
-        <div className={styles.contactBody}>
-          <div className={styles.contactText}>
-            <p className={styles.eyebrow}><span /> OPEN TO INTERESTING CONVERSATIONS</p>
-            <h2>Good things start<br /><em>with a hello.</em></h2>
-            <p>Have a curious idea, a creative challenge, or just want to talk about the web? Let’s make something interesting.</p>
-            <a className={styles.contactLink} href="mailto:dev.harshalsharma@gmail.com">SAY HELLO <ArrowUpRight size={22} /></a>
-          </div>
-          <motion.div className={styles.contactGraphic} style={reducedMotion ? undefined : { y: wordY }} aria-hidden="true">
-            <div className={styles.contactCircle}><ArrowDownRight strokeWidth={0.75} /></div>
-            <span>THOUGHTS<br />BECOME<br /><i>THINGS.</i></span>
-          </motion.div>
+    <section className={styles.contact} id="contact" aria-labelledby="contact-title">
+      <div className={styles.inner}>
+        <div className={styles.meta}>
+          <span>DevHarryCode / Contact</span>
+          <span>Open to messages from people who build things</span>
         </div>
-        <div className={styles.contactBottom}><span>DEVHARRYCODE / CREATIVE ENGINEERING</span><span>DESIGNED TO BE EXPLORED ↗</span></div>
+        <div className={styles.contactGrid}>
+          <div className={styles.contactText}>
+            <h2 id="contact-title">Tell me what you are trying to make.</h2>
+            <p>
+              A site, a strange interaction, a project that needs a second pair of eyes. I read everything,
+              and I like a problem I have not solved before.
+            </p>
+            <a className={styles.email} href="mailto:dev.harshalsharma@gmail.com">
+              <span>dev.harshalsharma@gmail.com</span>
+              <ArrowUpRight size={22} aria-hidden="true" />
+            </a>
+          </div>
+          <figure className={styles.portrait}>
+            <Image src="/profile.jpg" alt="Harshal Sharma" width={939} height={939} sizes="(max-width: 1000px) 45vw, 360px" />
+            <figcaption>
+              <span>Harshal Sharma</span>
+              <span>Jaipur, India</span>
+            </figcaption>
+          </figure>
+        </div>
       </div>
     </section>
   );

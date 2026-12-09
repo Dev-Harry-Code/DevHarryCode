@@ -210,6 +210,13 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
+    "no-ai-slop": {
+      "commit": "f954aaf0d21c47d66bfc318b1aab904cf650c109",
+      "computedHash": "e468926940e0bff137e11233620c36a3b8e409ade3dfc3739f1ad6009cca276f",
+      "skillPath": ".claude/skills/no-ai-slop/SKILL.md",
+      "source": "claudiusararu/unslop-ui-skill",
+      "sourceType": "github"
+    },
     "pick-ui-library": {
       "commit": "fba220cc17cf5699e925e6b7eac006c36eed0d00",
       "computedHash": "088bfc6aea9057892a308b2a1d28daa91086afafbf59e60c73932c4bc6852d61",
