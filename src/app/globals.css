@@ -212,6 +212,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   height: 100%;
   overflow: hidden;
   background: radial-gradient(ellipse at bottom, #1a1a2e 0%, #0a0a0f 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
   pointer-events: none;
 }
 

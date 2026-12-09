@@ -187,7 +187,7 @@ export default function Navbar() {
             className={cn(
               "w-full h-full px-6 md:px-8",
               showBubbleGlass
-                ? "liquid-glass bg-white/20 dark:bg-black/40 rounded-full"
+                ? "liquid-glass bg-black/50 rounded-full"
                 : "bg-transparent border-transparent shadow-none"
             )}
           >
@@ -296,8 +296,7 @@ export default function Navbar() {
             className="
             liquid-glass
             rounded-full
-            bg-white/20
-            dark:bg-black/40
+            bg-black/50
             px-2
             py-2
             "

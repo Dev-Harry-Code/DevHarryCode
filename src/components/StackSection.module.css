@@ -117,7 +117,15 @@
   .gallery {
     height: 18rem;
     padding: 1rem;
-    gap: .25rem;
+    gap: .5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .panel {
+    flex: 0 0 6.5rem;
+    scroll-snap-align: start;
   }
 
   .panel:hover,

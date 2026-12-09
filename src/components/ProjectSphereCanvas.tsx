@@ -3,15 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import type { MotionValue } from "framer-motion";
 import { useInertiaDrag } from "@/components/useInertiaDrag";
 import { useIntroSequence, type IntroPhase } from "@/components/IntroSequenceProvider";
+import { globePalettes, pexelsPhotoIds, type GlobeProject } from "@/lib/globe-data";
 import styles from "./ProjectSphereCanvas.module.css";
 
-type Palette = [string, string, string];
-export type GlobeProject = {
-  title: string;
-  theme: string;
-};
+export { globePalettes, pexelsPhotoIds, type GlobeProject };
 
 export interface SelectedGlobeCard {
   project: GlobeProject;
@@ -19,19 +17,6 @@ export interface SelectedGlobeCard {
   photoId: number;
   position: [number, number, number];
 }
-
-export const globePalettes: Record<string, Palette> = {
-  orb: ["#f8f7f4", "#f5b7c7", "#5c65e8"],
-  predz: ["#111820", "#192735", "#42d69a"],
-  room: ["#e4d8f0", "#70b65e", "#e79b45"],
-  north: ["#dae9f6", "#33516b", "#8daec4"],
-  forma: ["#f8e8d7", "#dd8462", "#476f66"],
-  after: ["#241c35", "#422771", "#a658e5"],
-  type: ["#f5eee5", "#452e50", "#bf7474"],
-  green: ["#e6eee0", "#385d4a", "#a4ba7b"],
-  warm: ["#f4e4d9", "#965b46", "#dca377"],
-  blue: ["#e2edf4", "#315578", "#65a2c3"],
-};
 
 const projects: GlobeProject[] = [
   { title: "Voice Orb", theme: "orb" },
@@ -60,14 +45,6 @@ const projects: GlobeProject[] = [
   ].map((title, index) => ({ title, theme: ["type", "green", "warm", "blue"][index % 4] })),
 ];
 
-export const pexelsPhotoIds = [
-  26311729, 27413514, 671658, 12393620, 34198832, 17007191, 9399127, 11838589, 3218443, 29960817,
-  7036091, 30666562, 13172740, 27413515, 14257762, 32045753, 6942460, 5446097, 33314038, 675257,
-  14434884, 1274111, 14910369, 17826353, 13291279, 29389340, 18125203, 36520397, 13034833, 12597242,
-  33164661, 10967985, 19940222, 35771810, 35315868, 12932105, 8067157, 26508696, 2923526, 36045210,
-  28769445, 17622430, 6196079, 5226084, 40695384, 5712837, 15311343, 7741609, 240040, 2599142,
-  2858265, 32420917, 6661427, 33931028, 6498997, 17662493,
-];
 function getPhotoUrl(index: number, isMobile: boolean) {
   const id = pexelsPhotoIds[index];
   return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${isMobile ? 300 : 400}`;
@@ -312,6 +289,41 @@ function makeFrontTexture(
   };
 }
 
+// Adapt the rounded bevel, refraction and Fresnel lighting ideas from
+// @ybouane/liquidglass to the existing Three.js card material. Its DOM
+// renderer cannot be attached to meshes; sampling the artwork texture here
+// keeps the effect on the card surface without a framebuffer or extra context.
+function configureGlobeGlass(material: THREE.MeshBasicMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#ifdef USE_MAP
+        vec2 glassPoint = (vMapUv - 0.5) * vec2(1.04, 0.68);
+        vec2 glassHalf = vec2(0.52, 0.34);
+        float glassRadius = 0.058;
+        vec2 q = abs(glassPoint) - (glassHalf - glassRadius);
+        float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - glassRadius;
+        float inside = max(-sdf, 0.0);
+        float edge = 1.0 - smoothstep(0.0, 0.075, inside);
+        vec2 direction = normalize(glassPoint / glassHalf + vec2(0.00001));
+        vec2 refractOffset = -direction * edge * 0.012;
+        vec2 sampleUv = clamp(vMapUv + refractOffset, vec2(0.001), vec2(0.999));
+        vec4 artwork = texture2D(map, sampleUv);
+        float red = texture2D(map, clamp(sampleUv + direction * edge * 0.002, vec2(0.001), vec2(0.999))).r;
+        float blue = texture2D(map, clamp(sampleUv - direction * edge * 0.002, vec2(0.001), vec2(0.999))).b;
+        artwork.rgb = mix(artwork.rgb, vec3(red, artwork.g, blue), 0.5);
+        // Preserve the original rounded alpha silhouette while refracting color.
+        artwork.a = texture2D(map, vMapUv).a;
+        float fresnel = pow(edge, 3.0);
+        float highlight = edge * (0.035 + 0.09 * max(direction.y, 0.0));
+        artwork.rgb += vec3(highlight + fresnel * 0.045);
+        diffuseColor *= artwork;
+      #endif`,
+    );
+  };
+  material.customProgramCacheKey = () => "globe-liquid-glass-v1";
+}
+
 type CardAnimation = {
   delay: number;
   flightDuration: number;
@@ -512,7 +524,7 @@ function Card({
           onPointerDown={handlePointerDown}
           onClick={handleClick}
         >
-          <meshBasicMaterial ref={frontMatRef} map={frontAsset.texture} side={THREE.FrontSide} transparent toneMapped={false} />
+          <meshBasicMaterial ref={frontMatRef} map={frontAsset.texture} side={THREE.FrontSide} transparent toneMapped={false} onUpdate={configureGlobeGlass} />
         </mesh>
         <mesh
           geometry={sharedGeometry}
@@ -539,7 +551,9 @@ function Globe({
   isMobile,
   selectedCard,
   onSelectCard,
+  exitProgress,
 }: {
+  exitProgress?: MotionValue<number>;
   introPhase: IntroPhase;
   reducedMotion: boolean;
   isMobile: boolean;
@@ -553,6 +567,7 @@ function Globe({
   const pointer = useRef({ x: 0, y: 0 });
   const sphereHovered = useRef(false);
   const assemblyClockRef = useRef(0);
+  const spinSpeedRef = useRef(0.085);
   const dockClockRef = useRef(0);
   const uploadQueueRef = useRef<(() => void)[]>([]);
   const drag = useInertiaDrag(dragGroup, Boolean(selectedCard));
@@ -746,7 +761,12 @@ function Globe({
           group.current.rotation.y += dt * spinSpeed;
           group.current.rotation.x = Math.sin(assemblyProgress * Math.PI) * 0.06 * (1 - assemblyProgress);
         } else {
-          group.current.rotation.y += dt * 0.085;
+          // Accelerate the existing Y-axis orbit, not the screen-space globe.
+          // Selection still takes the branch above and remains frozen.
+          const progress = reducedMotion ? 0 : (exitProgress?.get() ?? 0);
+          const acceleration = THREE.MathUtils.smoothstep(progress, 0.12, 0.72);
+          spinSpeedRef.current = THREE.MathUtils.damp(spinSpeedRef.current, 0.085 + acceleration * 1.4, 4, dt);
+          group.current.rotation.y += dt * spinSpeedRef.current;
           group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, 0, 4, dt);
         }
       }
@@ -834,7 +854,9 @@ function Globe({
 export default function ProjectSphereCanvas({
   selectedCard = null,
   onSelectCard,
+  exitProgress,
 }: {
+  exitProgress?: MotionValue<number>;
   selectedCard?: SelectedGlobeCard | null;
   onSelectCard?: (card: SelectedGlobeCard) => void;
 }) {
@@ -907,7 +929,7 @@ export default function ProjectSphereCanvas({
         className={styles.canvas}
         frameloop={pauseCanvas ? "demand" : "always"}
         resize={{ scroll: false }}
-        camera={{ position: [0, 0, 15.4], fov: 48 }}
+        camera={{ position: [0, 0, 15.4], fov: 52 }}
         dpr={isMobile ? 1 : [1, 1.25]}
         gl={{
           alpha: true,
@@ -918,6 +940,7 @@ export default function ProjectSphereCanvas({
         <ambientLight intensity={1} />
         <Globe
           introPhase={phase}
+          exitProgress={exitProgress}
           reducedMotion={reducedMotion}
           isMobile={isMobile}
           selectedCard={selectedCard}

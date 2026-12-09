@@ -1,3 +1,7 @@
+"use client";
+
+import { useRef } from "react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import type { CSSProperties } from "react";
 import styles from "./StackSection.module.css";
 
@@ -19,11 +23,19 @@ const images = [
 const branding = ["D", "E", "V", "H", "A", "R", "R", "Y", "C", "O", "D", "E"];
 
 export default function StackSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
+  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
+  const y = useTransform(progress, [0, 0.35, 0.65, 1], [80, 0, 0, -70]);
+  const rotateX = useTransform(progress, [0, 0.35, 0.65, 1], [-7, 0, 0, 8]);
+  const opacity = useTransform(progress, [0, 0.3, 0.7, 1], [0.55, 1, 1, 0.55]);
   return (
-    <section id="stack" className={styles.section} aria-label="Selected stack imagery">
-      <nav
+    <section ref={sectionRef} id="stack" className={styles.section} aria-label="Selected stack imagery">
+      <motion.nav
+        data-stack-parallax
         className={styles.gallery}
-        style={{ "--max-p": images.length, "--max-z": 9 } as CSSProperties}
+        style={{ "--max-p": images.length, "--max-z": 9, ...(reducedMotion ? {} : { y, rotateX, opacity, transformPerspective: 1400 }) } as CSSProperties}
         aria-label="Stack gallery"
       >
         {images.map((image, index) => (
@@ -41,7 +53,7 @@ export default function StackSection() {
             </span>
           </a>
         ))}
-      </nav>
+      </motion.nav>
     </section>
   );
 }

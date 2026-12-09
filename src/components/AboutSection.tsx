@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MapPin, Mail, Volume2, VolumeX, Copy, Check, X, Minus, Plus, Command } from 'lucide-react';
 import { FaGithub, FaLinkedin } from 'react-icons/fa6';
 
+import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,21 @@ function SectionBody({ children }: { children: React.ReactNode }) {
   return <div className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">{children}</div>;
 }
 
-export default function AboutSection(): React.ReactElement {
+export function TerminalBackdrop() {
+  return (
+    <div className="starfield" aria-hidden="true">
+      <div className="stars stars-1" />
+      <div className="stars stars-2" />
+      <span className="shooting-star shooting-star--one" />
+      <span className="shooting-star shooting-star--two" />
+      <span className="shooting-star shooting-star--three" />
+      <span className="shooting-star shooting-star--four" />
+      <div className="starfield-fade" />
+    </div>
+  );
+}
+
+export default function AboutSection({ anchor = true, showBackdrop = true }: { anchor?: boolean; showBackdrop?: boolean }): React.ReactElement {
   const sectionRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -320,12 +335,18 @@ export default function AboutSection(): React.ReactElement {
             }
           };
 
+          const simplify = window.matchMedia('(max-width: 1023px), (prefers-reduced-motion: reduce)').matches;
           bootTimerRef.current = setTimeout(() => {
             setIsBooting(false);
             setTerminalReady(true);
-            setIsAnimating(true);
-            requestAnimationFrame(animate);
-          }, 1600);
+            if (simplify) {
+              setDisplayedAscii(TARGET_ASCII);
+              setIsAnimating(false);
+            } else {
+              setIsAnimating(true);
+              requestAnimationFrame(animate);
+            }
+          }, simplify ? 350 : 1600);
         }
       },
       { threshold: 0.78 }
@@ -537,7 +558,7 @@ export default function AboutSection(): React.ReactElement {
       `}</style>
       <motion.section
         ref={sectionRef}
-        id="about"
+        id={anchor ? "about" : undefined}
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
@@ -548,15 +569,7 @@ export default function AboutSection(): React.ReactElement {
           windowState === 'maximized' ? 'min-h-screen' : 'min-h-[min(520px,82svh)] sm:min-h-[min(650px,84svh)]'
         )}
       >
-        <div className="starfield" aria-hidden="true">
-          <div className="stars stars-1" />
-          <div className="stars stars-2" />
-          <span className="shooting-star shooting-star--one" />
-          <span className="shooting-star shooting-star--two" />
-          <span className="shooting-star shooting-star--three" />
-          <span className="shooting-star shooting-star--four" />
-          <div className="starfield-fade" />
-        </div>
+        {showBackdrop && <TerminalBackdrop />}
         <Card
           ref={sectionRef}
           className={cn(
@@ -564,6 +577,7 @@ export default function AboutSection(): React.ReactElement {
             getContainerStyles()
           )}
         >
+          <GlassSurface radius={12} />
           <div className="terminal-fluid" aria-hidden="true">
             <span className="terminal-fluid__blob terminal-fluid__blob--violet" />
             <span className="terminal-fluid__blob terminal-fluid__blob--blue" />
@@ -650,6 +664,7 @@ export default function AboutSection(): React.ReactElement {
                     variant="ghost"
                     size="icon"
                     onClick={() => setSoundOn((s) => !s)}
+                    aria-label={soundOn ? 'Mute terminal sound' : 'Unmute terminal sound'}
                     className="h-5 w-5 text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-300 rounded p-0"
                   >
                     {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
@@ -695,7 +710,7 @@ export default function AboutSection(): React.ReactElement {
                           type="button"
                           disabled={isAutoTyping}
                           onClick={() => handleMobileChipClick(c)}
-                          className="md:hidden rounded bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 text-[10px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-emerald-400 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="md:hidden min-h-9 rounded bg-zinc-900 border border-zinc-800 px-2 py-1 text-[11px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-emerald-400 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           /{c}
                         </button>
@@ -750,6 +765,7 @@ export default function AboutSection(): React.ReactElement {
                   <Input
                     ref={inputRef}
                     type="text"
+                    aria-label="Terminal command"
                     value={query}
                     disabled={isAutoTyping}
                     onChange={(e) => setQuery(e.target.value)}
@@ -757,7 +773,7 @@ export default function AboutSection(): React.ReactElement {
                     onFocus={() => setIsFocused(true)}
                     onBlur={() => setIsFocused(false)}
                     placeholder={isAutoTyping ? 'Executing command...' : 'Type /bio, /skills...'}
-                    className="h-auto border-0 bg-transparent p-0 text-xs sm:text-sm font-mono text-zinc-100 shadow-none caret-transparent placeholder:text-zinc-600 focus-visible:ring-0"
+                    className="h-auto border-0 bg-transparent p-0 text-base md:text-sm font-mono text-zinc-100 shadow-none caret-transparent placeholder:text-zinc-600 focus-visible:ring-0"
                   />
                   {(isFocused || isAutoTyping) && (
                     <span

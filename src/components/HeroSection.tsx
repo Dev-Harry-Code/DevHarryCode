@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { X } from "lucide-react";
+import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
+import AboutSection, { TerminalBackdrop } from "@/components/AboutSection";
 import DotMeshBackground from "@/components/DotMeshBackground";
 import HeroKeywordPreview, { type HeroKeyword } from "@/components/HeroKeywordPreview";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
@@ -18,6 +20,26 @@ const EMAIL = "dev.harshalsharma@gmail.com";
 
 function clampPreview(value: number, max: number, size: number) {
   return Math.max(16, Math.min(value, Math.max(16, max - size - 16)));
+}
+
+// Piecewise cubic Hermite interpolation keeps velocity continuous at each
+// waypoint, rather than stopping and accelerating on every scroll segment.
+function smoothPath(progress: number, stops: number[], values: number[]) {
+  const p = Math.max(stops[0], Math.min(stops[stops.length - 1], progress));
+  let i = 0;
+  while (i < stops.length - 2 && p > stops[i + 1]) i++;
+  const slope = (a: number, b: number) => (values[b] - values[a]) / (stops[b] - stops[a]);
+  const tangent = (n: number) => {
+    if (n === 0 || n === stops.length - 1) return 0;
+    const before = slope(n - 1, n), after = slope(n, n + 1);
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  };
+  const span = stops[i + 1] - stops[i];
+  const t = (p - stops[i]) / span;
+  return (2 * t ** 3 - 3 * t ** 2 + 1) * values[i]
+    + (t ** 3 - 2 * t ** 2 + t) * span * tangent(i)
+    + (-2 * t ** 3 + 3 * t ** 2) * values[i + 1]
+    + (t ** 3 - t ** 2) * span * tangent(i + 1);
 }
 
 function GlobeCardOverlay({
@@ -86,6 +108,7 @@ function GlobeCardOverlay({
               }`}
             />
 
+            <div className="absolute inset-0 pointer-events-none"><GlassSurface radius={24} imageUrl={highResUrl} /></div>
             <button
               type="button"
               onClick={onClose}
@@ -118,9 +141,66 @@ function GlobeCardOverlay({
 export default function HeroSection() {
   const framerReducedMotion = useReducedMotion();
   const { phase, reducedMotion: contextReducedMotion } = useIntroSequence();
-  const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
+  const [compactLayout, setCompactLayout] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setCompactLayout(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  // On smaller screens use the same accessible, normal-flow layout as the
+  // reduced-motion experience rather than pinning a desktop-sized canvas.
+  const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion || compactLayout);
 
+  const transitionRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const globeExitRef = useRef<HTMLDivElement>(null);
+  const selectionFrozenRef = useRef(false);
+  const scrollProgress = useMotionValue(0);
+  const easedProgress = useSpring(scrollProgress, { stiffness: 58, damping: 27, mass: 1, restDelta: 0.0001 });
+  const terminalScroll = useMotionValue(0);
+  const easedTerminalScroll = useSpring(terminalScroll, { stiffness: 58, damping: 27, mass: 1, restDelta: 0.0001 });
+  const [viewportWidth, setViewportWidth] = useState(1440);
+  const [viewportHeight, setViewportHeight] = useState(900);
+  const [globeMetrics, setGlobeMetrics] = useState({ x: 1100, y: 450, radius: 250 });
+  const exitCompleteRef = useRef(false);
+  const [exitComplete, setExitComplete] = useState(false);
+  const [terminalMounted, setTerminalMounted] = useState(false);
+  const [terminalOpened, setTerminalOpened] = useState(false);
+  const [transitionStarted, setTransitionStarted] = useState(false);
+  const [transitionMoving, setTransitionMoving] = useState(false);
+  const [terminalLeaving, setTerminalLeaving] = useState(false);
+  const [selectionOuterScale, setSelectionOuterScale] = useState(1);
+
+  useEffect(() => {
+    let first = true;
+    const sync = () => {
+      const section = transitionRef.current;
+      if (!section) return;
+      if (selectionFrozenRef.current) return;
+      const terminalDistance = window.innerHeight * 1.8;
+      const distance = Math.max(1, section.offsetHeight - window.innerHeight - terminalDistance);
+      const offset = window.scrollY - section.offsetTop;
+      const progress = reducedMotion ? 0 : Math.max(0, Math.min(1, offset / distance));
+      const terminalExit = reducedMotion ? 0 : Math.max(0, Math.min(1, (offset - distance) / Math.max(1, terminalDistance)));
+      setViewportWidth(window.innerWidth);
+      setViewportHeight(window.innerHeight);
+      if (progress > 0.015) setTransitionStarted(true);
+      setTransitionMoving(progress > 0.015);
+      setTerminalLeaving(terminalExit > 0.02);
+      scrollProgress.set(progress);
+      terminalScroll.set(terminalExit);
+      if (first) { easedProgress.jump(progress); easedTerminalScroll.jump(terminalExit); first = false; }
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [scrollProgress, easedProgress, terminalScroll, easedTerminalScroll, reducedMotion]);
   const globeSlotRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [centerOffset, setCenterOffset] = useState<CenterOffset | null>(null);
@@ -137,6 +217,10 @@ export default function HeroSection() {
       const heroRect = hero.getBoundingClientRect();
       const slotRect = slot.getBoundingClientRect();
       if (!heroRect.width || !heroRect.height || !slotRect.width || !slotRect.height) return;
+      // Match the responsive canvas CSS, rather than its transient default
+      // 300px size before the WebGL canvas has completed its first resize.
+      const canvasSize = Math.max(380, Math.min(window.innerWidth * 0.56, window.innerHeight * 0.95, 1104));
+      setGlobeMetrics({ x: slotRect.left + slotRect.width / 2, y: slotRect.top + slotRect.height / 2, radius: canvasSize * 0.32 });
       const slotCenterInHeroX = slotRect.left - heroRect.left + slotRect.width / 2;
       const slotCenterInHeroY = slotRect.top - heroRect.top + slotRect.height / 2;
       const entryCenterInHeroX = window.innerWidth / 2 - heroRect.left;
@@ -172,6 +256,8 @@ export default function HeroSection() {
       if (event.key === "Escape") {
         setCardOverlayVisible(false);
         setSelectedCard(null);
+        selectionFrozenRef.current = false;
+        easedProgress.set(scrollProgress.get());
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -180,15 +266,20 @@ export default function HeroSection() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedCard, reducedMotion]);
+  }, [selectedCard, reducedMotion, easedProgress, scrollProgress]);
 
   const handleSelectCard = (card: SelectedGlobeCard) => {
-    const slot = globeSlotRef.current;
-    if (slot) {
-      const slotRect = slot.getBoundingClientRect();
+    // Freeze the scroll-driven transform before measuring the moving globe.
+    selectionFrozenRef.current = true;
+    easedProgress.stop();
+    const globe = globeExitRef.current;
+    if (globe) {
+      const rect = globe.getBoundingClientRect();
+      const outerScale = globe.offsetWidth ? rect.width / globe.offsetWidth : 1;
+      setSelectionOuterScale(outerScale);
       setFocusOffset({
-        x: window.innerWidth / 2 - (slotRect.left + slotRect.width / 2),
-        y: window.innerHeight / 2 - (slotRect.top + slotRect.height / 2),
+        x: (window.innerWidth / 2 - (rect.left + rect.width / 2)) / outerScale,
+        y: (window.innerHeight / 2 - (rect.top + rect.height / 2)) / outerScale,
       });
     }
     setPreview(null);
@@ -199,6 +290,8 @@ export default function HeroSection() {
   const handleCloseCard = () => {
     setCardOverlayVisible(false);
     setSelectedCard(null);
+    selectionFrozenRef.current = false;
+    easedProgress.set(scrollProgress.get());
   };
 
   const positionPreview = (clientX: number, clientY: number, keyword: HeroKeyword) => {
@@ -218,6 +311,11 @@ export default function HeroSection() {
   const keywordProps = (keyword: HeroKeyword) => ({
     tabIndex: 0, role: "button" as const, "aria-label": `Definition of ${keyword}`,
     onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>) => handleKeywordMove(event, keyword),
+    onClick: (event: React.MouseEvent<HTMLSpanElement>) => {
+      if (event.detail === 0) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      setPreview((current) => current?.keyword === keyword ? null : { keyword, x: clampPreview(rect.left, window.innerWidth, window.innerWidth < 640 ? 256 : 288), y: clampPreview(rect.bottom + 8, window.innerHeight, 150) });
+    },
     onKeyDown: (event: ReactKeyboardEvent<HTMLSpanElement>) => handleKeywordKeyDown(event, keyword),
     onFocus: (event: FocusEvent<HTMLSpanElement>) => handleKeywordFocus(event, keyword),
     onBlur: () => setPreview(null),
@@ -241,7 +339,7 @@ export default function HeroSection() {
         opacity: stageRevealed ? 1 : 0,
         x: isCardOpen ? activeFocusOffset.x : 0,
         y: isCardOpen ? activeFocusOffset.y : 0,
-        scale: isCardOpen ? 2 : 1,
+        scale: isCardOpen ? 2 / selectionOuterScale : 1,
       };
     }
     if (phase === "waiting-consent" || !centerOffset) {
@@ -249,13 +347,60 @@ export default function HeroSection() {
     }
     if (isCardOpen) {
       // Shift back to viewport center at 200% zoom (motionGroup 2.0/1.66 * CSS 1.66 = 2.0x)
-      return { opacity: 1, x: activeFocusOffset.x, y: activeFocusOffset.y, scale: 1.66 };
+      return { opacity: 1, x: activeFocusOffset.x, y: activeFocusOffset.y, scale: 1.66 / selectionOuterScale };
     }
     if (phase === "globe-assembling") {
       return { opacity: 1, x: centerOffset.x, y: centerOffset.y, scale: 1 };
     }
     return { opacity: 1, x: 0, y: 0, scale: 1 };
   })();
+
+  // The motion is driven by the same smoothed scroll value in both directions.
+  const pathStops = [0, 0.22, 0.4, 0.58, 0.74, 0.9, 1];
+  // Keep the rightward anticipation inside the viewport at each display scale.
+  const firstNudge = Math.min(viewportWidth * 0.075, Math.max(0, viewportWidth - globeMetrics.x - globeMetrics.radius * 0.93 - 12));
+  const secondNudge = Math.min(viewportWidth * 0.12, Math.max(firstNudge, viewportWidth - globeMetrics.x - globeMetrics.radius * 0.86 - 12));
+  const xStops = [0, firstNudge, secondNudge, -viewportWidth * 0.64, -viewportWidth * 1.38, -viewportWidth * 2.3, -viewportWidth * 2.3];
+  const exitX = useTransform(easedProgress, p => smoothPath(p, pathStops, xStops));
+  const exitY = useTransform(easedProgress, p => smoothPath(p, pathStops,
+    [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.34, -viewportHeight * 1.5, -viewportHeight * 1.5]));
+  const exitScale = useTransform(easedProgress, p => smoothPath(p, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]));
+  useMotionValueEvent(easedProgress, "change", (progress) => {
+    const x = smoothPath(progress, pathStops, xStops);
+    const y = smoothPath(progress, pathStops,
+      [0, viewportHeight * 0.025, viewportHeight * 0.12, viewportHeight * 0.12, -viewportHeight * 0.34, -viewportHeight * 1.5, -viewportHeight * 1.5]);
+    const scale = smoothPath(progress, pathStops, [1, 0.93, 0.86, 1.35, 2.15, 2.8, 2.8]);
+    // Trigger as soon as the entire spherical silhouette has left either edge.
+    // A small safety margin prevents the terminal opening over the last card.
+    const radius = globeMetrics.radius * scale * 1.08;
+    const offscreen = progress > 0.5 && (globeMetrics.x + x + radius < -8 || globeMetrics.y + y + radius < -8);
+    if (offscreen !== exitCompleteRef.current) {
+      exitCompleteRef.current = offscreen;
+      setExitComplete(offscreen);
+      if (offscreen) {
+        setTerminalMounted(true);
+        setTerminalOpened(true);
+      } else {
+        setTerminalOpened(false);
+      }
+    }
+  });
+
+  const terminalY = useTransform(easedTerminalScroll, [0, 1], [0, -viewportHeight * 0.3]);
+  const terminalTilt = useTransform(easedTerminalScroll, [0, 0.9], [0, 65]);
+  const terminalOpacity = useTransform(easedTerminalScroll, [0.08, 0.9], [1, 0]);
+  const backdropY = useTransform(easedTerminalScroll, [0, 1], [0, -viewportHeight * 0.08]);
+  const heroFade = useTransform(easedProgress, [0.12, 0.45], [1, 0]);
+  const backdropOpacity = useTransform(easedProgress, [0.43, 0.56], [0, 1]);
+  const backdropMask = useTransform([exitX, exitY, exitScale], values => {
+    const [x, y, scale] = values as number[];
+    const cx = globeMetrics.x + x;
+    const cy = globeMetrics.y + y;
+    const radius = globeMetrics.radius * scale;
+    // Reveal only behind the globe: a soft circular edge intersects a soft
+    // left-to-right boundary, following the ball's actual animated position.
+    return `radial-gradient(circle ${radius}px at ${cx}px ${cy}px, transparent 68%, black 120%), linear-gradient(to right, transparent ${cx}px, black ${cx + radius * 0.8}px)`;
+  });
 
   const globeTransition = reducedMotion
     ? { duration: 0.25 }
@@ -268,21 +413,63 @@ export default function HeroSection() {
           : { duration: 0.95, ease: [0.65, 0, 0.35, 1] as const };
 
   return (
-    <section ref={heroRef} className="relative isolate z-10 flex min-h-svh items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]">
+    <div ref={transitionRef} className={reducedMotion ? "relative" : "relative h-[1250svh]"}>
+    {!reducedMotion && <div id="about" className="pointer-events-none absolute top-[calc(100%-280svh)] h-px w-px" aria-hidden="true" />}
+    <section ref={heroRef} className={`${reducedMotion ? "relative min-h-svh" : "sticky top-0 h-svh"} isolate z-10 flex items-center overflow-hidden px-[clamp(1.25rem,4vw,5rem)] py-[clamp(4.5rem,7svh,6.5rem)] lg:py-[clamp(2.25rem,4.5svh,4.5rem)]`}>
       <motion.div
         initial={false}
         animate={{ opacity: stageRevealed ? 1 : 0 }}
         transition={{ duration: 0.75, ease: "easeOut" }}
         className="pointer-events-none absolute inset-0"
       >
-        <DotMeshBackground className="opacity-90" dotSpacing={34} interactionRadius={210} accentColor="75, 146, 255" />
+        <DotMeshBackground
+          className="opacity-90"
+          dotSpacing={34}
+          interactionRadius={210}
+          accentColor="75, 146, 255"
+          interactive={stageRevealed && !isCardOpen && !transitionMoving}
+        />
         <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_24%_48%,rgba(25,55,125,0.22),transparent_44%),linear-gradient(180deg,rgba(3,6,18,0.12),rgba(3,5,14,0.68))]" />
       </motion.div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">
-        <div
+      {!reducedMotion && transitionStarted && (
+        <motion.div
+          data-terminal-background
+          aria-hidden="true"
+          style={{ opacity: backdropOpacity, maskImage: backdropMask, WebkitMaskImage: backdropMask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[linear-gradient(to_bottom,transparent_0%,#03040a_22%,#03040a_78%,transparent_100%)]"
+        >
+          <motion.div className="absolute inset-[-12%]" style={{ y: backdropY }}>
+            <TerminalBackdrop />
+          </motion.div>
+        </motion.div>
+      )}
+      {!reducedMotion && terminalMounted && (
+        <motion.div
+          data-terminal-parallax
+          style={{ y: terminalY, rotateX: terminalTilt, opacity: terminalOpacity, transformPerspective: 1200 }}
+          className="absolute inset-0 z-20 flex items-center justify-center"
+        >
+        <motion.div
+          data-terminal-opening
+          initial={{ opacity: 0, y: 24, scale: 0.985, filter: "blur(8px)" }}
+          animate={terminalOpened && exitComplete
+            ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+            : { opacity: 0, y: 12, scale: 0.99, filter: "blur(4px)" }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          inert={!terminalOpened || !exitComplete || terminalLeaving}
+          aria-hidden={!terminalOpened || !exitComplete || terminalLeaving}
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          <AboutSection anchor={false} showBackdrop={false} />
+        </motion.div>
+        </motion.div>
+      )}
+      <div className="relative mx-auto grid w-full max-w-[1760px] items-center gap-[clamp(1.5rem,4svh,3rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-6 xl:gap-4">
+        <motion.div
           className="relative z-20 min-w-0 max-w-3xl text-left lg:max-w-[72rem]"
-          style={{ pointerEvents: heroTextVisible && !isCardOpen ? "auto" : "none" }}
+          inert={transitionMoving}
+          style={{ opacity: reducedMotion ? 1 : heroFade, pointerEvents: heroTextVisible && !isCardOpen && !transitionMoving ? "auto" : "none" }}
         >
           <motion.div
             initial={false}
@@ -314,13 +501,14 @@ export default function HeroSection() {
               <a href={`mailto:${EMAIL}`} className="rounded-full border border-white/25 bg-white/[0.07] px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.6rem,1.1svh,0.8rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-white/90 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-white/[0.13] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">Let&apos;s Talk <span aria-hidden="true" className="ml-1 text-cyan-200">↗</span></a>
             </div>
           </motion.div>
-        </div>
+        </motion.div>
 
         {/* Un-transformed slot for measuring resting position; inner canvas translates smoothly via translate3d */}
         <div
           ref={globeSlotRef}
-          className="relative z-10 flex min-w-0 w-full items-center justify-center"
+          className="relative z-30 flex min-w-0 w-full items-center justify-center"
         >
+          <motion.div ref={globeExitRef} data-globe-exit style={reducedMotion ? undefined : { x: exitX, y: exitY, scale: exitScale, willChange: "transform" }}>
           <motion.div
             initial={false}
             animate={globeAnimate}
@@ -329,8 +517,10 @@ export default function HeroSection() {
           >
             <ProjectSphereCanvas
               selectedCard={selectedCard}
+              exitProgress={easedProgress}
               onSelectCard={handleSelectCard}
             />
+          </motion.div>
           </motion.div>
         </div>
       </div>
@@ -347,5 +537,7 @@ export default function HeroSection() {
         )}
       </AnimatePresence>
     </section>
+    {reducedMotion && <AboutSection />}
+    </div>
   );
 }

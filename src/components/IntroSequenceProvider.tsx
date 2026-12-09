@@ -80,7 +80,7 @@ export function IntroSequenceProvider({ children }: { children: ReactNode }) {
       setPhase((prev) => (prev === "waiting-consent" ? "globe-assembling" : prev));
     };
 
-    if (localStorage.getItem("photosensitive-warning")) {
+    if (window.scrollY > 300 || motionQuery.matches) {
       grantConsent();
     }
 
