@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ComponentType } from "react";
-import type { MotionValue } from "framer-motion";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { useRef, useState } from "react";
+import type { ComponentType } from "react";
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import styles from "./ServicesSection.module.css";
 
 /* ---------------------------------------------------------------- data ---- */
 
-type ServiceVisual = "website" | "product" | "brand" | "creative" | "audit";
+type ServiceVisual =
+  | "website"
+  | "product"
+  | "brand"
+  | "creative"
+  | "audit";
 
 type Service = {
   readonly index: string;
   readonly title: string;
-  readonly display: string;
   readonly description: string;
   readonly tags: readonly string[];
   readonly visual: ServiceVisual;
@@ -24,7 +27,6 @@ const SERVICES: readonly Service[] = [
   {
     index: "01",
     title: "Website design & development",
-    display: "Website",
     description:
       "From concept to code. Fast, responsive websites built to convert and leave a lasting impression.",
     tags: ["UI/UX", "React", "Webflow", "Motion"],
@@ -33,7 +35,6 @@ const SERVICES: readonly Service[] = [
   {
     index: "02",
     title: "Product & app design",
-    display: "App design",
     description:
       "Intuitive digital products, dashboards and mobile flows engineered for clarity and scale.",
     tags: ["Mobile apps", "SaaS", "Prototyping", "Design systems"],
@@ -42,7 +43,6 @@ const SERVICES: readonly Service[] = [
   {
     index: "03",
     title: "Brand identity",
-    display: "Branding",
     description:
       "Distinctive visual systems, logos and guidelines built to scale from favicon to billboard.",
     tags: ["Logo design", "Typography", "Brand guidelines"],
@@ -51,7 +51,6 @@ const SERVICES: readonly Service[] = [
   {
     index: "04",
     title: "Creative engineering",
-    display: "Creative",
     description:
       "Interactive WebGL, micro-interactions and custom animation that lift how a product feels to use.",
     tags: ["GSAP", "Framer Motion", "Three.js"],
@@ -60,7 +59,6 @@ const SERVICES: readonly Service[] = [
   {
     index: "05",
     title: "Design audits & consulting",
-    display: "Audits",
     description:
       "Strategic UX reviews and frontend architecture improvements that unblock a product team.",
     tags: ["UX audit", "Performance", "Accessibility"],
@@ -68,19 +66,11 @@ const SERVICES: readonly Service[] = [
   },
 ] as const;
 
-const CAPTIONS: Record<ServiceVisual, string> = {
-  website: "Layout, type and motion, assembled in the browser",
-  product: "Dashboards built around the decision, not the component",
-  brand: "A mark that has to survive every size it is asked to be",
-  creative: "Real-time scene, driven by scroll and pointer",
-  audit: "A short list of what is actually blocking users",
-};
-
 const ease = [0.22, 1, 0.36, 1] as const;
 
-/* ---------------------------------------------------------- card visuals ---- */
+/* ------------------------------------------------------- preview art ---- */
 
-function BrowserCard() {
+function BrowserFrame() {
   return (
     <div className={styles.browser}>
       <div className={styles.browserBar}>
@@ -93,13 +83,15 @@ function BrowserCard() {
       </div>
       <div className={styles.browserBody}>
         <div className={styles.skeletonNav}>
-          <span className={styles.skeletonLine} style={{ width: "24%" }} />
-          <span className={styles.skeletonLine} style={{ width: "14%" }} />
+          <span className={styles.skeletonLine} style={{ width: "22%" }} />
+          <span className={styles.skeletonLine} style={{ width: "12%" }} />
         </div>
-        <span className={styles.skeletonLine} style={{ width: "88%", height: 16 }} />
-        <span className={styles.skeletonLine} style={{ width: "64%", height: 16 }} />
-        <span className={styles.skeletonLine} style={{ width: "40%", height: 6, marginTop: 12 }} />
-        <span className={styles.skeletonPill} />
+        <div className={styles.heroSkeleton}>
+          <span className={styles.skeletonLine} style={{ width: "86%", height: 14 }} />
+          <span className={styles.skeletonLine} style={{ width: "62%", height: 14 }} />
+          <span className={styles.skeletonLine} style={{ width: "38%", height: 6 }} />
+          <span className={styles.skeletonPill} />
+        </div>
         <div className={styles.tileRow}>
           <span />
           <span />
@@ -110,12 +102,12 @@ function BrowserCard() {
   );
 }
 
-function ProductCard() {
+function ProductFrame() {
   return (
     <div className={styles.product}>
       <div className={styles.productSide}>
-        {Array.from({ length: 5 }, (_, index) => (
-          <span key={index} className={styles.skeletonLine} style={{ width: `${76 - index * 9}%` }} />
+        {Array.from({ length: 4 }, (_, index) => (
+          <span key={index} className={styles.skeletonLine} style={{ width: `${72 - index * 8}%` }} />
         ))}
       </div>
       <div className={styles.productMain}>
@@ -139,7 +131,7 @@ function ProductCard() {
   );
 }
 
-function BrandCard() {
+function BrandFrame() {
   return (
     <div className={styles.brand}>
       <span className={styles.brandMark}>DH</span>
@@ -157,13 +149,14 @@ function BrandCard() {
   );
 }
 
-function CreativeCard() {
+function CreativeFrame() {
   return (
     <div className={styles.creative}>
       <div className={styles.orbitStage}>
         <span className={styles.orbitRingOuter} />
         <span className={styles.orbitRingInner} />
         <span className={styles.orbitCore} />
+        <span className={styles.orbitSatellite} />
       </div>
       <div className={styles.creativeMeta}>
         <span>requestAnimationFrame</span>
@@ -173,7 +166,7 @@ function CreativeCard() {
   );
 }
 
-function AuditCard() {
+function AuditFrame() {
   const rows = [
     { label: "Contrast", score: "AA" },
     { label: "Focus order", score: "Fixed" },
@@ -195,255 +188,220 @@ function AuditCard() {
   );
 }
 
-const CARDS: Record<ServiceVisual, ComponentType> = {
-  website: BrowserCard,
-  product: ProductCard,
-  brand: BrandCard,
-  creative: CreativeCard,
-  audit: AuditCard,
+const VISUALS: Record<ServiceVisual, ComponentType> = {
+  website: BrowserFrame,
+  product: ProductFrame,
+  brand: BrandFrame,
+  creative: CreativeFrame,
+  audit: AuditFrame,
 };
 
-/* ------------------------------------------------------------- ring card ---- */
+/* ------------------------------------------------------ sub components ---- */
 
-type RingCardProps = {
-  service: Service;
-  index: number;
-  count: number;
-  radius: number;
-  rotation: MotionValue<number>;
-  isActive: boolean;
-  onSelect: () => void;
-};
-
-function RingCard({ service, index, count, radius, rotation, isActive, onSelect }: RingCardProps) {
-  const step = 360 / count;
-  const Card = CARDS[service.visual];
-
-  /* Angular distance from the front of the cylinder -> focus falloff. */
-  const focus = useTransform(rotation, (value) => {
-    const angle = ((index * step + value) % 360 + 360) % 360;
-    const distance = Math.abs(angle > 180 ? 360 - angle : angle);
-    return Math.min(1, distance / 95);
-  });
-
-  const blur = useTransform(focus, [0, 1], [0, 6.5]);
-  const shade = useTransform(focus, [0, 1], [0, 0.55]);
-  const opacity = useTransform(focus, [0, 0.6, 1], [1, 0.7, 0.22]);
-
+function Odometer({ value }: { value: string }) {
+  const digits = value.split("");
   return (
-    <div
-      className={styles.cardSlot}
-      style={{ transform: `rotateY(${index * step}deg) translateZ(${radius}px)` }}
-    >
-      <motion.article
-        className={styles.card}
-        data-active={isActive}
-        style={
-          {
-            opacity,
-            "--focus-blur": blur,
-            "--focus-shade": shade,
-          } as unknown as CSSProperties
-        }
-        onClick={onSelect}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onSelect();
-          }
-        }}
-        role="button"
-        tabIndex={0}
-        aria-label={`Show service ${service.index}: ${service.title}`}
-        aria-current={isActive ? "true" : undefined}
-      >
-        <Card />
-        <span className={styles.cardShade} aria-hidden="true" />
-      </motion.article>
-    </div>
+    <>
+      <span className={styles.srOnly}>{value}</span>
+      <span className={styles.odometer} aria-hidden="true">
+        {digits.map((digit, index) => (
+          <span key={index} className={styles.odometerWindow}>
+            <motion.span
+              className={styles.odometerTrack}
+              initial={false}
+              animate={{ y: `-${Number(digit) * 10}%` }}
+              transition={{ duration: 0.5, ease }}
+            >
+              {Array.from({ length: 10 }, (_, n) => (
+                <span key={n}>{n}</span>
+              ))}
+            </motion.span>
+          </span>
+        ))}
+      </span>
+    </>
   );
 }
 
-/* ---------------------------------------------------------------- hero ---- */
+function ServiceCopy({ service }: { service: Service }) {
+  const Visual = VISUALS[service.visual];
+  return (
+    <>
+      <div className={styles.copyColumn}>
+        <div className={styles.masked}>
+          <motion.div
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -18, opacity: 0 }}
+            transition={{ duration: 0.45, ease }}
+          >
+            <p className={styles.copyKicker}>Service {service.index}</p>
+            <h3 className={styles.copyTitle}>{service.title}</h3>
+            <p className={styles.copyBody}>{service.description}</p>
+            <ul className={styles.tags}>
+              {service.tags.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+          </motion.div>
+        </div>
+        <a className={styles.copyLink} href="#projects">
+          See it in the work <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <div className={styles.visualColumn}>
+        <div className={styles.visualFrame}>
+          <motion.div
+            className={styles.visualInner}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.02 }}
+            transition={{ duration: 0.5, ease }}
+          >
+            <Visual />
+          </motion.div>
+        </div>
+        <p className={styles.visualCaption}>
+          {service.visual === "website" && "Layout, type and motion assembled in the browser"}
+          {service.visual === "product" && "Dashboards built around the decision, not the component"}
+          {service.visual === "brand" && "A mark that survives every size it is asked to be"}
+          {service.visual === "creative" && "Real-time scene, driven by scroll and pointer"}
+          {service.visual === "audit" && "A short list of what is actually blocking users"}
+        </p>
+      </div>
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- main ---- */
 
 export default function ServicesSection() {
   const trackRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
   const [active, setActive] = useState(0);
 
-  const { scrollYProgress } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
-  const smooth = useSpring(scrollYProgress, { stiffness: 70, damping: 24, mass: 0.5 });
-  const progress = reducedMotion ? scrollYProgress : smooth;
+  const { scrollYProgress } = useScroll({
+    target: trackRef,
+    offset: ["start start", "end end"],
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    mass: 0.35,
+  });
+  const progress = reducedMotion ? scrollYProgress : smoothProgress;
 
-  const count = SERVICES.length;
-  /* one full turn of the ring, plus a little so the last card lands front and centre */
-  const rotation = useTransform(progress, [0, 1], [0, -360]);
-  const wordX = useTransform(progress, [0, 1], ["6%", "-10%"]);
-
-  useMotionValueEvent(smooth, "change", (value) => {
-    const segment = 1 / count;
-    const next = Math.min(count - 1, Math.max(0, Math.round(value / segment)));
+  useMotionValueEvent(scrollYProgress, "change", (value) => {
+    const next = Math.min(SERVICES.length - 1, Math.max(0, Math.floor(value * SERVICES.length)));
     setActive((prev) => (prev === next ? prev : next));
   });
 
-  /* -------- geometry -------- */
-  const [radius, setRadius] = useState(330);
-  useEffect(() => {
-    const measure = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const cardWidth = Math.min(440, Math.max(300, w * 0.28));
-      const r = Math.max(cardWidth * 0.94, Math.min(h * 0.5, 460));
-      setRadius(Math.round(r));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-
-  const cardStyle = useMemo(
-    () => ({ "--card-w": "clamp(300px, 28vw, 440px)" }) as CSSProperties,
-    []
-  );
-
-  const scrollToService = (index: number) => {
+  const scrollToStep = (index: number) => {
     const track = trackRef.current;
     if (!track) return;
-    const top = window.scrollY + track.getBoundingClientRect().top;
+    const rect = track.getBoundingClientRect();
+    const trackTop = window.scrollY + rect.top;
     const scrollable = track.offsetHeight - window.innerHeight;
-    const target = top + (scrollable * index) / (count - 1);
+    const target = trackTop + (scrollable * (index + 0.5)) / SERVICES.length;
     window.scrollTo({ top: target, behavior: reducedMotion ? "auto" : "smooth" });
   };
 
+  const service = SERVICES[active];
+
   return (
-    <section ref={trackRef} id="services" className={styles.track} aria-labelledby="services-heading">
+    <section
+      ref={trackRef}
+      id="services"
+      className={styles.track}
+      aria-labelledby="services-heading"
+      style={{ "--step-count": SERVICES.length } as React.CSSProperties}
+    >
       <div className={styles.sticky}>
-        <div className={styles.vignette} aria-hidden="true" />
-        <div className={styles.grid} aria-hidden="true" />
+        <div className={styles.glow} aria-hidden="true" />
 
-        <div className={styles.paint} style={cardStyle}>
-          {/* the giant word sits behind the cards; the ring passes in front of it */}
-          <div className={styles.wordLayer} aria-hidden="true">
-            <motion.span
-              className={styles.word}
-              key={SERVICES[active].display}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease }}
-              style={reducedMotion ? undefined : { x: wordX }}
-            >
-              {SERVICES[active].display}
-            </motion.span>
-          </div>
-
-          <div className={styles.stage}>
-            <motion.div
-              className={styles.ring}
-              style={reducedMotion ? { rotateY: 0 } : { rotateY: rotation }}
-            >
-              {SERVICES.map((service, index) => (
-                <RingCard
-                  key={service.index}
-                  service={service}
-                  index={index}
-                  count={count}
-                  radius={radius}
-                  rotation={rotation}
-                  isActive={index === active}
-                  onSelect={() => scrollToService(index)}
-                />
-              ))}
-            </motion.div>
-          </div>
-        </div>
-
-        {/* HUD lives outside the 3D context so it always paints above the ring */}
-        <div className={styles.hud}>
-          <header className={styles.meta}>
-            <span className={styles.label}>[ Services ]</span>
+        <div className={styles.stickyInner}>
+          <header className={styles.metaBar}>
+            <span className={styles.eyebrow}>[ Services ]</span>
             <span className={styles.counter} aria-live="polite">
-              <span className={styles.counterLabel}>Service</span>
-              <span className={styles.counterValue}>{SERVICES[active].index}</span>
-              <span className={styles.counterTotal}>/ 05</span>
+              <span>Service</span>
+              <Odometer value={service.index} />
+              <span aria-hidden="true">/ 05</span>
+              <span className={styles.srOnly}>of 5</span>
             </span>
           </header>
+          <div className={styles.progressTrack} aria-hidden="true">
+            <motion.span className={styles.progressBar} style={{ scaleX: progress }} />
+          </div>
 
-          <h2 id="services-heading" className={styles.srOnly}>
+          <h2 id="services-heading" className={styles.srHeading}>
             Services
           </h2>
 
-          <div className={styles.detail}>
-            <motion.div
-              key={`detail-${active}`}
-              initial={reducedMotion ? false : { opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease }}
-              className={styles.detailInner}
-            >
-              <p className={styles.detailIndex}>Service {SERVICES[active].index}</p>
-              <h3 className={styles.detailTitle}>{SERVICES[active].title}</h3>
-              <p className={styles.detailBody}>{SERVICES[active].description}</p>
-              <ul className={styles.tags}>
-                {SERVICES[active].tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
-            </motion.div>
-            <a className={styles.detailLink} href="#projects">
-              See it in the work <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
+          <div className={styles.stage}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={service.index}
+                className={styles.copyGrid}
+                initial={false}
+                exit={{ opacity: 1 }}
+              >
+                <ServiceCopy service={service} />
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <nav className={styles.rail} aria-label="Services">
-            {SERVICES.map((service, index) => (
-              <button
-                key={service.index}
-                type="button"
-                className={styles.railItem}
-                data-active={index === active}
-                aria-current={index === active ? "true" : undefined}
-                onClick={() => scrollToService(index)}
-              >
-                <span className={styles.railNumber}>{service.index}</span>
-                <span className={styles.railTitle}>{service.title}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className={styles.footerMeta} aria-hidden="true">
-            <span>{CAPTIONS[SERVICES[active].visual]}</span>
-            <span className={styles.coords}>θ 000.{active + 1}° · Y +0.00</span>
+          <div className={styles.bottomBar}>
+            <ol className={styles.steps}>
+              {SERVICES.map((item, index) => (
+                <li key={item.index}>
+                  <button
+                    type="button"
+                    className={styles.step}
+                    data-active={index === active}
+                    aria-current={index === active ? "step" : undefined}
+                    aria-label={`Go to service ${item.index}: ${item.title}`}
+                    onClick={() => scrollToStep(index)}
+                  >
+                    <span className={styles.stepNumber}>{item.index}</span>
+                    <span className={styles.stepLabel}>{item.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <span className={styles.scrollHint} aria-hidden="true">
+              Scroll to move through
+            </span>
           </div>
         </div>
       </div>
 
-      {/* below 768px: plain stack, no sticky ring, no scroll trapping */}
-      <div className={styles.mobile}>
+      {/* Mobile & tablet: plain stack, no sticky, no scroll trapping */}
+      <div className={styles.mobileList}>
         <div className={styles.mobileMeta}>
-          <span className={styles.label}>[ Services ]</span>
-          <span className={styles.counterTotal}>01 – 05</span>
+          <span className={styles.eyebrow}>[ Services ]</span>
+          <span className={styles.counter}>01 – 05</span>
         </div>
-        {SERVICES.map((service) => {
-          const Card = CARDS[service.visual];
+        {SERVICES.map((item) => {
+          const Visual = VISUALS[item.visual];
           return (
             <motion.article
-              key={service.index}
+              key={item.index}
               className={styles.mobileCard}
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.5, ease }}
             >
-              <p className={styles.detailIndex}>Service {service.index}</p>
-              <h3 className={styles.detailTitle}>{service.title}</h3>
-              <p className={styles.detailBody}>{service.description}</p>
+              <p className={styles.copyKicker}>Service {item.index}</p>
+              <h3 className={styles.copyTitle}>{item.title}</h3>
+              <p className={styles.copyBody}>{item.description}</p>
               <ul className={styles.tags}>
-                {service.tags.map((tag) => (
+                {item.tags.map((tag) => (
                   <li key={tag}>{tag}</li>
                 ))}
               </ul>
               <div className={styles.mobileVisual}>
-                <Card />
+                <Visual />
               </div>
             </motion.article>
           );
