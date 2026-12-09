@@ -5,7 +5,6 @@ import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { SCROLL_SPRING } from '@/lib/scroll-spring';
 import { ExternalLink, ArrowUpRight, X } from 'lucide-react';
 import { FaGithub as Github } from 'react-icons/fa';
 
@@ -17,7 +16,6 @@ export interface Project {
   fullDetails: string;
   tags: string[];
   imageUrl: string;
-  imageAlt: string;
   githubUrl?: string;
   liveUrl?: string;
   bentoSpan: string;
@@ -32,8 +30,7 @@ const PROJECTS: Project[] = [
     description: 'Real-time predictive computer vision framework running at sub-10ms neural inferencing time.',
     fullDetails: 'Engineered a real-time computer vision pipeline utilizing WebGL and WebGPU bindings. Processes up to 120 FPS camera feeds locally in-browser with sub-10ms neural inferencing time.',
     tags: ['WebGPU', 'TypeScript', 'TensorFlow.js', 'Three.js'],
-    imageUrl: "/assets/programmer/programmer-03.jpg",
-    imageAlt: "Source code on a dark screen",
+    imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop',
     githubUrl: 'https://github.com',
     liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 lg:col-span-8 row-span-2',
@@ -46,8 +43,7 @@ const PROJECTS: Project[] = [
     description: 'Decentralized identity verification powered by zero-knowledge cryptographic proofs.',
     fullDetails: 'A Privacy-first Web3 authentication kit enabling zero-knowledge identity validation across multi-chain ecosystems without leaking private user metrics.',
     tags: ['Solidity', 'ZK-SNARKs', 'Next.js', 'Ethers.js'],
-    imageUrl: "/assets/matrix/matrix-07.jpg",
-    imageAlt: "A circuit board lit in pale blue",
+    imageUrl: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?q=80&w=1000&auto=format&fit=crop',
     githubUrl: 'https://github.com',
     liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 lg:col-span-4 row-span-1',
@@ -60,8 +56,7 @@ const PROJECTS: Project[] = [
     description: 'High-density component library tailored for fast financial dashboards.',
     fullDetails: 'An ultra-lightweight UI system built on Tailwind CSS and Radix Primitives, optimized for canvas rendering, live websocket streams, and heavy state updates.',
     tags: ['React', 'TailwindCSS', 'Radix UI', 'Storybook'],
-    imageUrl: "/assets/programmer/programmer-05.jpg",
-    imageAlt: "A developer working at a laptop",
+    imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1000&auto=format&fit=crop',
     githubUrl: 'https://github.com',
     liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 md:col-span-6 lg:col-span-4 row-span-1',
@@ -74,8 +69,7 @@ const PROJECTS: Project[] = [
     description: 'Spatial 3D audio synthesizer and visualizer compiled inside WebAssembly.',
     fullDetails: 'Leverages C++ compiled into WebAssembly for digital signal processing (DSP), coupled with Three.js node visualizers for spatial 3D audio graph representation.',
     tags: ['WebAssembly', 'C++', 'WebAudio API', 'Three.js'],
-    imageUrl: "/assets/matrix/matrix-03.jpg",
-    imageAlt: "Abstract circuitry in low light",
+    imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=1000&auto=format&fit=crop',
     githubUrl: 'https://github.com',
     liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 md:col-span-6 lg:col-span-6 row-span-1',
@@ -88,8 +82,7 @@ const PROJECTS: Project[] = [
     description: 'Algorithmic artwork generator driven by dynamic user interaction and physical simulation.',
     fullDetails: 'An interactive canvas generator using fluid dynamics and custom GLSL fragment shaders to synthesize organic visual outputs downloadable in vector formats.',
     tags: ['GLSL', 'Canvas API', 'Math Physics', 'React'],
-    imageUrl: "/assets/programmer/programmer-08.jpg",
-    imageAlt: "A screen filled with code",
+    imageUrl: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?q=80&w=1000&auto=format&fit=crop',
     githubUrl: 'https://github.com',
     liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 lg:col-span-6 row-span-1',
@@ -220,7 +213,7 @@ export const ProjectSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
-  const smoothProgress = useSpring(scrollYProgress, SCROLL_SPRING);
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
   const contentY = useTransform(smoothProgress, [0, 0.22, 0.72, 1], [90, 0, 0, -90]);
   const contentTilt = useTransform(smoothProgress, [0, 0.22, 0.75, 1], [-6, 0, 0, 7]);
   const contentOpacity = useTransform(smoothProgress, [0, 0.18, 0.82, 1], [0.65, 1, 1, 0.55]);
@@ -289,7 +282,6 @@ export const ProjectSection: React.FC = () => {
     <section 
       ref={sectionRef}
       id="projects"
-      data-scroll-scene
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className="dark relative min-h-screen w-full scroll-mt-24 bg-[#030303] py-20 px-6 text-foreground select-none [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)] [WebkitMaskImage:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)]"
@@ -440,7 +432,7 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
       >
         <Image
           src={project.imageUrl}
-          alt={project.imageAlt || project.title}
+          alt={project.title}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 66vw, 900px"
           className="w-full h-full object-cover object-center opacity-25 group-hover:opacity-40 group-hover:scale-110 transition-all duration-700 ease-out"
@@ -541,7 +533,7 @@ const Modal: React.FC<ModalProps> = ({ project, onClose }) => {
         className="liquid-glass-3d relative z-10 max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-2xl backdrop-blur-2xl"
       >
         <div className="relative h-48 w-full overflow-hidden">
-          <Image src={project.imageUrl} alt={project.imageAlt || project.title} fill sizes="(max-width: 768px) 100vw, 672px" className="object-cover" />
+          <Image src={project.imageUrl} alt={project.title} fill sizes="(max-width: 768px) 100vw, 672px" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/50 to-transparent" />
           
           <button

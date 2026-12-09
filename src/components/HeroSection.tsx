@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { X } from "lucide-react";
-import { SCROLL_SPRING } from "@/lib/scroll-spring";
-import { localImageFor } from "@/lib/local-images";
 import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
 import AboutSection, { TerminalBackdrop } from "@/components/AboutSection";
 import DotMeshBackground from "@/components/DotMeshBackground";
@@ -55,8 +53,7 @@ function GlobeCardOverlay({
 }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const colors = globePalettes[card.project.theme] ?? globePalettes.type;
-  /* same local file the globe used for this card, at full size */
-  const highResUrl = localImageFor(card.photoId);
+  const highResUrl = `https://images.pexels.com/photos/${card.photoId}/pexels-photo-${card.photoId}.jpeg?auto=compress&cs=tinysrgb&w=1400`;
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8">
@@ -105,11 +102,7 @@ function GlobeCardOverlay({
             <img
               src={highResUrl}
               alt={card.project.title}
-              loading="lazy"
-              decoding="async"
-              sizes="(max-width: 640px) 90vw, 640px"
               onLoad={() => setImageLoaded(true)}
-              onError={() => setImageLoaded(true)}
               className={`h-full w-full object-cover transition-opacity duration-500 ${
                 imageLoaded ? "opacity-100" : "opacity-0"
               }`}
@@ -165,9 +158,9 @@ export default function HeroSection() {
   const globeExitRef = useRef<HTMLDivElement>(null);
   const selectionFrozenRef = useRef(false);
   const scrollProgress = useMotionValue(0);
-  const easedProgress = useSpring(scrollProgress, SCROLL_SPRING);
+  const easedProgress = useSpring(scrollProgress, { stiffness: 58, damping: 27, mass: 1, restDelta: 0.0001 });
   const terminalScroll = useMotionValue(0);
-  const easedTerminalScroll = useSpring(terminalScroll, SCROLL_SPRING);
+  const easedTerminalScroll = useSpring(terminalScroll, { stiffness: 58, damping: 27, mass: 1, restDelta: 0.0001 });
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [viewportHeight, setViewportHeight] = useState(900);
   const [globeMetrics, setGlobeMetrics] = useState({ x: 1100, y: 450, radius: 250 });
@@ -182,10 +175,6 @@ export default function HeroSection() {
 
   useEffect(() => {
     let first = true;
-    /* Scroll fires far faster than React can reconcile this subtree. Only push a
-       state change when a value actually flips; the continuous motion lives in
-       the motion values below, which update outside React's render loop. */
-    const last = { w: -1, h: -1, started: false, moving: false, leaving: false };
     const sync = () => {
       const section = transitionRef.current;
       if (!section) return;
@@ -195,13 +184,11 @@ export default function HeroSection() {
       const offset = window.scrollY - section.offsetTop;
       const progress = reducedMotion ? 0 : Math.max(0, Math.min(1, offset / distance));
       const terminalExit = reducedMotion ? 0 : Math.max(0, Math.min(1, (offset - distance) / Math.max(1, terminalDistance)));
-      const started = progress > 0.015;
-      const leaving = terminalExit > 0.02;
-      if (window.innerWidth !== last.w) { last.w = window.innerWidth; setViewportWidth(last.w); }
-      if (window.innerHeight !== last.h) { last.h = window.innerHeight; setViewportHeight(last.h); }
-      if (started !== last.started) { last.started = started; if (started) setTransitionStarted(true); }
-      if (started !== last.moving) { last.moving = started; setTransitionMoving(started); }
-      if (leaving !== last.leaving) { last.leaving = leaving; setTerminalLeaving(leaving); }
+      setViewportWidth(window.innerWidth);
+      setViewportHeight(window.innerHeight);
+      if (progress > 0.015) setTransitionStarted(true);
+      setTransitionMoving(progress > 0.015);
+      setTerminalLeaving(terminalExit > 0.02);
       scrollProgress.set(progress);
       terminalScroll.set(terminalExit);
       if (first) { easedProgress.jump(progress); easedTerminalScroll.jump(terminalExit); first = false; }

@@ -1,16 +1,4 @@
-/* BBH Bartle, self-hosted from the Google Fonts repository (SIL Open Font
-   License 1.1, see public/fonts/OFL.txt). Loading it from /public instead of
-   fonts.googleapis.com keeps the display type identical in offline, sandboxed
-   and privacy-filtered browsers, where the remote request is blocked and the
-   letterforms silently fall back to a generic sans. 18 KB, single weight. */
-@font-face {
-  font-family: "BBH Bartle";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/BBHBartle-Regular.ttf") format("truetype");
-}
-
+@import url('https://fonts.googleapis.com/css2?family=BBH+Bartle&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -121,31 +109,13 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { @apply font-sans; scroll-behavior: smooth; scroll-padding-top: 90px; scrollbar-gutter: stable; }
+  html { @apply font-sans; scroll-behavior: smooth; scroll-padding-top: 90px; }
   body { @apply bg-background text-foreground antialiased; }
   ::selection { background: color-mix(in oklab, var(--primary) 18%, transparent); color: var(--foreground); }
 }
 
-/* ---------- scroll feel ----------
-   Hide the native bar, then drive every scroll-linked section through one shared
-   spring (src/lib/scroll-spring.ts) so all motion settles at the same rate.
-   overscroll-behavior keeps the page from rubber-banding past the ends mid-scene. */
-html, body { -ms-overflow-style: none; scrollbar-width: none; overscroll-behavior-y: none; }
+html, body { -ms-overflow-style: none; scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
-
-body { text-rendering: optimizeLegibility; }
-
-/* paint a cheap, GPU-lifted layer for the long scroll scenes */
-[data-scroll-scene] {
-  will-change: transform, opacity;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  [data-scroll-scene] { will-change: auto; }
-}
 
 .liquid-glass-3d {
   position: relative;

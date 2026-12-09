@@ -7,20 +7,20 @@ import styles from "./InfiniteProfileCarousel.module.css";
 
 const images = [
   { src: "/profile.jpg", alt: "Harshal Sharma" },
-  { src: "/assets/matrix/matrix-01.jpg", alt: "Circuit board" },
-  { src: "/assets/programmer/programmer-01.jpg", alt: "Code on a screen" },
+  { src: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=85", alt: "Circuit board" },
+  { src: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=700&q=85", alt: "Code on a screen" },
   { src: "/profile.jpg", alt: "Harshal Sharma" },
-  { src: "/assets/programmer/programmer-02.jpg", alt: "Developer workspace" },
-  { src: "/assets/matrix/matrix-02.jpg", alt: "Programming hardware" },
+  { src: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=85", alt: "Developer workspace" },
+  { src: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=700&q=85", alt: "Programming code" },
   { src: "/profile.jpg", alt: "Harshal Sharma" },
-  { src: "/assets/programmer/programmer-03.jpg", alt: "Developer writing code" },
-  { src: "/assets/matrix/matrix-03.jpg", alt: "Laptop and code" },
+  { src: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=700&q=85", alt: "Developer writing code" },
+  { src: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=700&q=85", alt: "Laptop and code" },
   { src: "/profile.jpg", alt: "Harshal Sharma" },
-  { src: "/assets/programmer/programmer-04.jpg", alt: "Terminal code" },
-  { src: "/assets/matrix/matrix-04.jpg", alt: "Laptop workspace" },
+  { src: "https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&w=700&q=85", alt: "Terminal code" },
+  { src: "https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=700&q=85", alt: "Laptop workspace" },
   { src: "/profile.jpg", alt: "Harshal Sharma" },
-  { src: "/assets/programmer/programmer-05.jpg", alt: "Developer hardware" },
-  { src: "/assets/matrix/matrix-05.jpg", alt: "Artificial intelligence concept" },
+  { src: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=700&q=85", alt: "Retro computer hardware" },
+  { src: "https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=700&q=85", alt: "Artificial intelligence concept" },
 ];
 
 const STEP = 360 / images.length;
@@ -59,7 +59,7 @@ export default function InfiniteProfileCarousel() {
               aria-label={`Bring ${image.alt} to the front`}
               style={{ "--card-angle": `${image.index * STEP}deg`, "--float-duration": `${floatDurations[image.index]}s`, "--float-delay": `${floatDelays[image.index]}s`, "--float-distance": `${3 + (image.index % 3)}px` } as CSSProperties}
             >
-              <img src={image.src} alt={image.alt} loading="lazy" decoding="async" draggable={false} />
+              <img src={image.src} alt={image.alt} draggable={false} />
               <span className={styles.scanline} aria-hidden="true" />
             </button>
           ))}

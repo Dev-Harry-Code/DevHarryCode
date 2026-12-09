@@ -50,13 +50,9 @@
 }
 
 .image {
-  background: linear-gradient(160deg, #101614, #0a0d0b 70%);
+  background: var(--img) center / cover no-repeat;
   filter: saturate(.78) brightness(.72);
   transition: filter .35s ease, transform .5s ease;
-}
-
-.imageInner {
-  object-fit: cover;
 }
 
 .panel:hover .image,
@@ -79,6 +75,9 @@
   opacity: .68;
   white-space: nowrap;
   -webkit-text-stroke: 1px rgba(225, 240, 255, .72);
+  background: var(--img) center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
   filter: drop-shadow(0 0 .8rem rgba(147, 197, 253, .2));
   mix-blend-mode: screen;
   pointer-events: none;

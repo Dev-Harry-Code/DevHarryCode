@@ -1,25 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
-import { SCROLL_SPRING } from "@/lib/scroll-spring";
 import type { CSSProperties } from "react";
 import styles from "./StackSection.module.css";
 
 const images = [
-  { src: "/assets/programmer/programmer-01.jpg", alt: "Code scrolling on a dark screen" },
-  { src: "/assets/matrix/matrix-01.jpg", alt: "Circuitry lit in pale blue" },
-  { src: "/assets/programmer/programmer-04.jpg", alt: "A developer typing at a keyboard" },
-  { src: "/assets/matrix/matrix-02.jpg", alt: "Close-up of a motherboard" },
-  { src: "/assets/programmer/programmer-06.jpg", alt: "Source code on a monitor" },
-  { src: "/assets/matrix/matrix-04.jpg", alt: "Detail of a circuit board" },
-  { src: "/assets/programmer/programmer-07.jpg", alt: "A workspace with a laptop" },
-  { src: "/assets/matrix/matrix-05.jpg", alt: "Electronic components in low light" },
-  { src: "/assets/programmer/programmer-09.jpg", alt: "A screen filled with code" },
-  { src: "/assets/matrix/matrix-06.jpg", alt: "Patterned circuitry" },
-  { src: "/assets/programmer/programmer-10.jpg", alt: "Developer workspace at night" },
-  { src: "/assets/matrix/matrix-08.jpg", alt: "Abstract circuitry detail" },
+  "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+  "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1200&q=80&sat=-20",
 ];
 
 const branding = ["D", "E", "V", "H", "A", "R", "R", "Y", "C", "O", "D", "E"];
@@ -27,66 +25,29 @@ const branding = ["D", "E", "V", "H", "A", "R", "R", "Y", "C", "O", "D", "E"];
 export default function StackSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
-  const [visible, setVisible] = useState(false);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
-  const progress = useSpring(scrollYProgress, SCROLL_SPRING);
+  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
   const y = useTransform(progress, [0, 0.35, 0.65, 1], [80, 0, 0, -70]);
   const rotateX = useTransform(progress, [0, 0.35, 0.65, 1], [-7, 0, 0, 8]);
   const opacity = useTransform(progress, [0, 0.3, 0.7, 1], [0.55, 1, 1, 0.55]);
-
-  /* only start fetching the gallery once it is close to the viewport */
-  useEffect(() => {
-    const node = sectionRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "300px 0px" }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section ref={sectionRef} id="stack" data-scroll-scene className={styles.section} aria-label="Selected stack imagery">
+    <section ref={sectionRef} id="stack" className={styles.section} aria-label="Selected stack imagery">
       <motion.nav
         data-stack-parallax
         className={styles.gallery}
-        style={
-          {
-            "--max-p": images.length,
-            "--max-z": 9,
-            ...(reducedMotion ? {} : { y, rotateX, opacity, transformPerspective: 1400 }),
-          } as CSSProperties
-        }
+        style={{ "--max-p": images.length, "--max-z": 9, ...(reducedMotion ? {} : { y, rotateX, opacity, transformPerspective: 1400 }) } as CSSProperties}
         aria-label="Stack gallery"
       >
         {images.map((image, index) => (
           <a
-            key={`${image.src}-${index}`}
+            key={`${image}-${index}`}
             href="#stack"
             className={styles.panel}
-            style={{ "--i": index } as CSSProperties}
-            aria-label={image.alt}
+            style={{ "--i": index, "--img": `url("${image}")` } as CSSProperties}
+            aria-label={`Gallery image ${index + 1}`}
           >
-            <span className={styles.image} aria-hidden="true">
-              {visible && (
-                <Image
-                  src={image.src}
-                  alt=""
-                  fill
-                  sizes="(max-width: 1024px) 120px, 190px"
-                  className={styles.imageInner}
-                />
-              )}
-            </span>
-            <span className={styles.brandChar} aria-hidden="true">
-              {branding[index]}
-            </span>
+            <span className={styles.image} aria-hidden="true" />
+            <span className={styles.brandChar} aria-hidden="true">{branding[index]}</span>
             <span className={styles.hoverZone} aria-hidden="true">
               {Array.from({ length: 9 }, (_, zone) => <i key={zone} />)}
             </span>

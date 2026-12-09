@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
-import { SCROLL_SPRING } from "@/lib/scroll-spring";
 import { ArrowUpRight, Coffee, Heart } from "lucide-react";
 import Link from "next/link";
 
@@ -10,13 +9,12 @@ export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] });
-  const progress = useSpring(scrollYProgress, SCROLL_SPRING);
+  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
   const y = useTransform(progress, [0, 1], [65, 0]);
   const rotateX = useTransform(progress, [0, 1], [-5, 0]);
   const opacity = useTransform(progress, [0, 1], [0.65, 1]);
   return (
     <footer ref={footerRef}
-      data-scroll-scene
       className="relative z-10 overflow-hidden border-t border-white/10 bg-black px-6 pb-10 pt-20 text-white sm:pb-12 sm:pt-28"
     >
       <motion.div data-footer-parallax style={reducedMotion ? undefined : { y, rotateX, opacity, transformPerspective: 1400 }} className="mx-auto max-w-7xl">
