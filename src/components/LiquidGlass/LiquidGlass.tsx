@@ -4,13 +4,26 @@ import React, { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /** A decorative shader layer. The library can only sample children of its own
- * root, so the dark canvas is a local scene, not a capture of the page behind it. */
+ * root, so the dark canvas is a local scene, not a capture of the page behind it.
+ *
+ * Two modes, chosen by whether there is artwork to refract:
+ *
+ * - `imageUrl` present (hero card overlay): keep the real WebGL shader, because
+ *   it samples and distorts the photo.
+ * - no `imageUrl` (project cards): the shader would only ever sample a flat
+ *   gradient we paint ourselves. Each instance is a full WebGL context with its
+ *   own requestAnimationFrame loop, so five of them on the project grid cost far
+ *   more than they show. This path paints the identical gradient in CSS instead:
+ *   no GL context, no loop, no per-frame getBoundingClientRect, same pixels.
+ */
 export function GlassSurface({ radius = 24, imageUrl }: { radius?: number; imageUrl?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const glassRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLCanvasElement>(null);
+  const shaderEnabled = Boolean(imageUrl);
 
   useEffect(() => {
+    if (!shaderEnabled) return;
     const root = rootRef.current;
     const glass = glassRef.current;
     const scene = sceneRef.current;
@@ -63,18 +76,29 @@ export function GlassSurface({ radius = 24, imageUrl }: { radius?: number; image
     const onVisibility = () => { if (document.hidden) stop(); else void update(); };
     document.addEventListener("visibilitychange", onVisibility);
     return () => { disposed = true; observer.disconnect(); document.removeEventListener("visibilitychange", onVisibility); stop(); };
-  }, [radius]);
+  }, [radius, shaderEnabled]);
 
   return (
     <div ref={rootRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-      <canvas ref={sceneRef} width={256} height={168} className="absolute inset-0 z-0 h-full w-full opacity-0" />
+      {shaderEnabled ? (
+        <canvas ref={sceneRef} width={256} height={168} className="absolute inset-0 z-0 h-full w-full opacity-0" />
+      ) : (
+        // Same 135deg scene the shader used to sample, at the same 0.6 cap.
+        <div
+          className="absolute inset-0 z-0 opacity-60"
+          style={{
+            background:
+              "linear-gradient(135deg, #253c55 0%, #111827 50%, #242039 100%)",
+          }}
+        />
+      )}
       {imageUrl && (
         // The image is a sibling of the glass so the library can sample it.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} crossOrigin="anonymous" alt="" className="absolute inset-0 z-0 h-full w-full object-cover opacity-0" />
       )}
       {/* A CSS opacity cap also protects contrast if WebGL ignores shader alpha. */}
-      <div ref={glassRef} className="absolute inset-0 z-10 isolate opacity-60" />
+      {shaderEnabled && <div ref={glassRef} className="absolute inset-0 z-10 isolate opacity-60" />}
       <div className="absolute inset-0 z-20 rounded-[inherit] border border-white/10 bg-[linear-gradient(135deg,rgba(180,215,255,0.07),transparent_38%,rgba(150,130,255,0.04))]" />
     </div>
   );

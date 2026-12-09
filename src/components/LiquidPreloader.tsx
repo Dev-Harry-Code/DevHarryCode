@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Mesh, Program, Renderer, Transform, Triangle } from "ogl";
-import { pexelsPhotoIds } from "@/lib/globe-data";
+import { localImageFor } from "@/lib/local-images";
 
 const PRELOAD_IMAGE_COUNT = 20;
 const MIN_LOAD_MS = 1050;
@@ -41,13 +41,10 @@ export default function LiquidPreloader() {
     };
   }, [dismissed]);
 
-  // Real background asset preloading (Three.js globe chunk + fonts + initial Pexels card textures)
+  // Real background asset preloading (Three.js globe chunk + fonts + card textures)
   useEffect(() => {
     if (dismissed || window.scrollY > 300) return;
 
-    const isMobile =
-      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
-    const widthParam = isMobile ? 300 : 400;
     const totalTasks = PRELOAD_IMAGE_COUNT + 2; // +1 dynamic globe chunk, +1 fonts
     let completedTasks = 0;
     let finished = false;
@@ -91,13 +88,11 @@ export default function LiquidPreloader() {
     // 3. Pre-cache initial globe card photos into browser memory
     const images: HTMLImageElement[] = [];
     for (let i = 0; i < PRELOAD_IMAGE_COUNT; i += 1) {
-      const id = pexelsPhotoIds[i];
       const img = new Image();
-      img.crossOrigin = "anonymous";
       img.decoding = "async";
       img.onload = bumpProgress;
       img.onerror = bumpProgress;
-      img.src = `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${widthParam}`;
+      img.src = localImageFor(i);
       images.push(img);
     }
 

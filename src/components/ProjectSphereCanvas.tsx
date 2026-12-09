@@ -7,6 +7,7 @@ import type { MotionValue } from "framer-motion";
 import { useInertiaDrag } from "@/components/useInertiaDrag";
 import { useIntroSequence, type IntroPhase } from "@/components/IntroSequenceProvider";
 import { globePalettes, pexelsPhotoIds, type GlobeProject } from "@/lib/globe-data";
+import { localImageFor } from "@/lib/local-images";
 import styles from "./ProjectSphereCanvas.module.css";
 
 export { globePalettes, pexelsPhotoIds, type GlobeProject };
@@ -45,9 +46,9 @@ const projects: GlobeProject[] = [
   ].map((title, index) => ({ title, theme: ["type", "green", "warm", "blue"][index % 4] })),
 ];
 
-function getPhotoUrl(index: number, isMobile: boolean) {
-  const id = pexelsPhotoIds[index];
-  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${isMobile ? 300 : 400}`;
+function getPhotoUrl(index: number) {
+  /* local files: no CDN round trip, so card art can never arrive blank */
+  return localImageFor(index);
 }
 
 const PHOTO_COUNT = pexelsPhotoIds.length;
@@ -278,7 +279,7 @@ function makeFrontTexture(
       texture.needsUpdate = true;
     });
   };
-  photo.src = getPhotoUrl(index, isMobile);
+  photo.src = getPhotoUrl(index);
 
   return {
     texture,
