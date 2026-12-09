@@ -16,7 +16,6 @@ const ProjectSphereCanvas = dynamic(() => import("@/components/ProjectSphereCanv
 
 interface PreviewState { keyword: HeroKeyword; x: number; y: number; }
 interface CenterOffset { x: number; y: number; }
-const EMAIL = "dev.harshalsharma@gmail.com";
 
 function clampPreview(value: number, max: number, size: number) {
   return Math.max(16, Math.min(value, Math.max(16, max - size - 16)));
@@ -476,16 +475,16 @@ export default function HeroSection() {
             animate={heroTextVisible ? visibleTextState : reducedMotion ? { opacity: stageRevealed ? 1 : 0, x: 0, y: 0, filter: "blur(0px)" } : hiddenTextState}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
-            <span className="inline-flex rounded-full border border-white/20 bg-white/[0.08] px-[clamp(0.75rem,1.1vw,1.25rem)] py-[clamp(0.35rem,0.55vw,0.5rem)] font-mono text-[clamp(9.5px,0.72vw,12px)] uppercase tracking-[0.16em] text-white/70 backdrop-blur-md">Polyglot Programmer <span className="mx-2 text-cyan-200/60">•</span> Full Stack <span className="mx-2 text-violet-200/60">•</span> Creative Engineering</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-4 py-2 font-mono text-[clamp(9.5px,0.72vw,12px)] uppercase tracking-[0.16em] text-white/75 backdrop-blur-md">01 <span className="text-cyan-100/60">/</span> Developer <span className="text-cyan-100/60">/</span> Creative engineer</span>
           </motion.div>
           <motion.h1
             initial={false}
             animate={heroTextVisible ? visibleTextState : reducedMotion ? { opacity: stageRevealed ? 1 : 0, x: 0, y: 0, filter: "blur(0px)" } : hiddenTextState}
             transition={{ duration: 0.7, delay: heroTextVisible && !reducedMotion ? 0.1 : 0, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-[clamp(1.25rem,3svh,2.25rem)] max-w-none overflow-visible text-[clamp(2.2rem,min(4.65vw,9.0svh),6.5rem)] font-extrabold leading-[0.94] tracking-[-0.055em]"
+            className="mt-[clamp(1.25rem,3svh,2.25rem)] max-w-none overflow-visible text-[clamp(2.2rem,min(4.65vw,9.0svh),6.5rem)] font-extrabold leading-[0.94] tracking-[-0.035em]"
           >
-            <span className="block font-sans font-semibold tracking-[-0.07em] text-white/90 lg:whitespace-nowrap">Hi! I&apos;m Harshal.</span>
-            <span className="mt-[clamp(0.5rem,1.2svh,1rem)] block max-w-full overflow-visible bg-linear-to-r from-cyan-100 via-white/90 to-violet-200 bg-clip-text pb-2 font-serif text-[1.05em] font-normal italic leading-[1.08] tracking-[-0.055em] text-transparent [filter:drop-shadow(0_4px_16px_rgba(255,255,255,0.12))] lg:whitespace-nowrap lg:text-[0.84em]">
+            <span className="block font-display text-[1.14em] font-normal uppercase leading-[0.86] tracking-[0.015em] text-white/90 lg:whitespace-nowrap">Hi! I&apos;m Harshal.</span>
+            <span className="mt-[clamp(0.5rem,1.2svh,1rem)] block max-w-full overflow-visible pb-2 font-serif text-[1.05em] font-normal italic leading-[1.08] tracking-[-0.035em] text-cyan-50 lg:whitespace-nowrap lg:text-[0.84em]">
               <span className="hero-keyword inline-block cursor-pointer px-1 focus-visible:outline-2 focus-visible:outline-cyan-200" {...keywordProps("MaTriX")}>MaTriX</span>{" "}
               <span className="hero-keyword inline-block cursor-pointer px-1 focus-visible:outline-2 focus-visible:outline-cyan-200" {...keywordProps("programmer")}>programmer</span>
             </span>
@@ -495,10 +494,10 @@ export default function HeroSection() {
             animate={heroTextVisible ? visibleTextState : reducedMotion ? { opacity: stageRevealed ? 1 : 0, x: 0, y: 0, filter: "blur(0px)" } : hiddenTextState}
             transition={{ duration: 0.65, delay: heroTextVisible && !reducedMotion ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p className="mt-[clamp(1.1rem,2.6svh,2rem)] max-w-xl text-[clamp(0.95rem,min(1.15vw,2.1svh),1.15rem)] leading-[1.6] text-white/65">Modern interfaces powered by code, immersive visuals and elegant engineering.</p>
+            <p className="mt-[clamp(1.1rem,2.6svh,2rem)] max-w-xl text-[clamp(0.95rem,min(1.15vw,2.1svh),1.15rem)] leading-[1.6] text-white/75">I build expressive software with clear interfaces and curious details.</p>
             <div className="mt-[clamp(1.25rem,3svh,2.25rem)] flex flex-wrap items-center gap-3">
-              <a href="#projects" className="rounded-full bg-white px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.6rem,1.1svh,0.8rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-slate-950 shadow-[0_12px_40px_rgba(100,180,255,0.22)] transition hover:-translate-y-0.5 hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">View Projects</a>
-              <a href={`mailto:${EMAIL}`} className="rounded-full border border-white/25 bg-white/[0.07] px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.6rem,1.1svh,0.8rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-white/90 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-white/[0.13] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">Let&apos;s Talk <span aria-hidden="true" className="ml-1 text-cyan-200">↗</span></a>
+              <a href="#projects" className="rounded-full bg-white px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.7rem,1.1svh,0.9rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">View Projects</a>
+              <a href="#services" className="rounded-full border border-white/25 bg-white/[0.07] px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.7rem,1.1svh,0.9rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-white/90 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-white/[0.13] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">Explore Services <span aria-hidden="true" className="ml-1 text-cyan-200">↗</span></a>
             </div>
           </motion.div>
         </motion.div>

@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   User,
   FolderGit2,
+  Layers3,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -14,14 +15,19 @@ import { useIntroSequence } from "@/components/IntroSequenceProvider";
 
 const navItems = [
   {
-    label: "About",
-    href: "#about",
-    icon: User,
-  },
-  {
     label: "Projects",
     href: "#projects",
     icon: FolderGit2,
+  },
+  {
+    label: "Services",
+    href: "#services",
+    icon: Layers3,
+  },
+  {
+    label: "About",
+    href: "#about",
+    icon: User,
   },
 ];
 
@@ -32,7 +38,7 @@ export default function Navbar() {
   const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
 
   const [floating, setFloating] = useState(false);
-  const [active, setActive] = useState("#about");
+  const [active, setActive] = useState("#projects");
   const [navStage, setNavStage] = useState<"hidden" | "bubble" | "settled">("hidden");
   const [contentVisible, setContentVisible] = useState(false);
 
@@ -197,12 +203,12 @@ export default function Navbar() {
             <Link
               href="#"
               className={cn(
-                "text-lg md:text-xl font-bold tracking-tight text-white dark:text-white transition-all duration-300",
+                "font-nav text-lg md:text-xl font-semibold tracking-[-0.035em] text-white dark:text-white transition-all duration-300",
                 contentVisible || reducedMotion ? "opacity-100 blur-0" : "opacity-0 blur-[6px]"
               )}
             >
               DevHarryCode
-              <span className="text-blue-500">
+              <span className="text-cyan-300">
                 .
               </span>
             </Link>

@@ -43,7 +43,7 @@ function TermLink({ href, children }: { href: string; children: React.ReactNode 
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300 break-all sm:break-normal"
+      className="text-cyan-300 underline decoration-cyan-700 underline-offset-2 hover:text-cyan-200 break-all sm:break-normal"
     >
       {children}
     </a>
@@ -112,7 +112,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
             <Badge
               key={skill}
               variant="outline"
-              className="rounded border-zinc-700 bg-zinc-900/90 font-mono text-[11px] sm:text-xs font-normal text-emerald-300 px-2 py-0.5"
+              className="rounded border-zinc-700 bg-zinc-900/90 font-mono text-[11px] sm:text-xs font-normal text-cyan-200 px-2 py-0.5"
             >
               {skill}
             </Badge>
@@ -126,7 +126,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
         <div className="space-y-2.5">
           <div>
             <div className="font-semibold text-zinc-100 text-xs sm:text-sm">President - IT COMMITTEE</div>
-            <div className="text-[11px] sm:text-xs text-emerald-400">Delhi Public School Jodhpur | Jul 2025 – Jan 2026</div>
+            <div className="text-[11px] sm:text-xs text-cyan-300">Delhi Public School Jodhpur | Jul 2025 – Jan 2026</div>
             <ul className="mt-1 list-disc pl-4 text-[11px] sm:text-xs space-y-0.5 text-zinc-400">
               <li>Led technical initiatives and digital event coordination</li>
               <li>Organized and managed IT-related activities and competitions</li>
@@ -146,7 +146,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
         <div className="space-y-2">
           <div>
             <div className="font-semibold text-zinc-100 text-xs sm:text-sm">JIET Group of Institutions, Jodhpur</div>
-            <div className="text-[11px] sm:text-xs text-emerald-400">B.Tech - Computer Science (AI & ML) | Aug 2026 – Jul 2030</div>
+            <div className="text-[11px] sm:text-xs text-cyan-300">B.Tech - Computer Science (AI & ML) | Aug 2026 – Jul 2030</div>
           </div>
           <div>
             <div className="font-semibold text-zinc-100 text-xs sm:text-sm">Delhi Public School, Jodhpur</div>
@@ -163,8 +163,8 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
       title: 'Featured Projects',
       body: (
         <div className="space-y-1">
-          <p>Nothing pinned here yet — the good stuff lives on GitHub.</p>
-          <TermLink href={GITHUB_URL}>View all projects on GitHub →</TermLink>
+          <p>The first public builds are on the way. These concept directions will become working projects over the coming months.</p>
+          <TermLink href={GITHUB_URL}>Visit my GitHub profile →</TermLink>
         </div>
       ),
     },
@@ -199,7 +199,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
               title="Copy email"
               className="text-zinc-500 hover:text-zinc-300 p-0.5"
             >
-              {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+              {copied ? <Check size={12} className="text-cyan-300" /> : <Copy size={12} />}
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -463,7 +463,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
       pushEntry(
         raw,
         'whoami',
-        <>guest — probably here to snoop the source. Curious minds welcome, try <code className="text-emerald-400">/contact</code> to say hi.</>
+        <>guest — probably here to snoop the source. Curious minds welcome, try <code className="text-cyan-300">/contact</code> to say hi.</>
       );
       playEnterSound();
       setQuery('');
@@ -494,7 +494,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
       'Command Not Found',
       <>
         <span className="text-zinc-100">{raw}</span>: command not found — type{' '}
-        <code className="text-emerald-400">/help</code> for a list of commands.
+        <code className="text-cyan-300">/help</code> for a list of commands.
       </>,
       'error'
     );
@@ -710,7 +710,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                           type="button"
                           disabled={isAutoTyping}
                           onClick={() => handleMobileChipClick(c)}
-                          className="md:hidden min-h-9 rounded bg-zinc-900 border border-zinc-800 px-2 py-1 text-[11px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-emerald-400 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="md:hidden min-h-9 rounded bg-zinc-900 border border-zinc-800 px-2 py-1 text-[11px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-cyan-300 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           /{c}
                         </button>
@@ -729,9 +729,9 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                   {history.map((entry) => (
                     <div key={entry.id}>
                       <div className="text-zinc-500 text-[11px] sm:text-xs">
-                        <span className="text-emerald-400">devharrycode</span>
+                        <span className="text-cyan-300">devharrycode</span>
                         <span className="text-zinc-600">:</span>
-                        <span className="text-blue-400 font-semibold">~</span>
+                        <span className="text-cyan-200 font-semibold">~</span>
                         <span className="text-zinc-400">$</span> /{entry.command}
                       </div>
                       <div
@@ -758,8 +758,8 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                 onSubmit={handleSubmit}
                 className="sticky bottom-0 z-10 flex items-center gap-1.5 border-t border-white/10 bg-zinc-950/80 md:bg-zinc-950/55 px-4 py-2.5 md:backdrop-blur-md"
               >
-                <span className="font-bold text-xs sm:text-sm text-emerald-400 shrink-0">
-                  devharrycode<span className="text-zinc-600">:</span><span className="text-blue-400">~</span><span className="text-zinc-200">$</span>
+                <span className="font-bold text-xs sm:text-sm text-cyan-300 shrink-0">
+                  devharrycode<span className="text-zinc-600">:</span><span className="text-cyan-200">~</span><span className="text-zinc-200">$</span>
                 </span>
                 <div className="relative flex-1 min-w-0">
                   <Input

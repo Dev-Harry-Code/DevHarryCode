@@ -409,12 +409,12 @@ export default function LiquidPreloader() {
         }`}
       >
         <div className="mt-3 flex items-baseline gap-3">
-          <span className="text-2xl font-bold tracking-[-0.06em] text-white sm:text-3xl">
+          <span className="font-nav text-2xl font-semibold tracking-[-0.045em] text-white sm:text-3xl">
             DevHarryCode<span className="text-cyan-300">.</span>
           </span>
         </div>
 
-        <div className="mt-4 font-mono text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-none tracking-[-0.04em] text-white tabular-nums">
+        <div className="mt-4 font-nav text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-none tracking-[-0.04em] text-white tabular-nums">
           {String(displayPercent).padStart(2, "0")}
           <span className="ml-0.5 text-lg text-cyan-200/80 sm:text-2xl">%</span>
         </div>

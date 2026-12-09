@@ -5,8 +5,7 @@ import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { ExternalLink, ArrowUpRight, X } from 'lucide-react';
-import { FaGithub as Github } from 'react-icons/fa';
+import { ArrowUpRight, X } from 'lucide-react';
 
 export interface Project {
   id: number;
@@ -16,8 +15,6 @@ export interface Project {
   fullDetails: string;
   tags: string[];
   imageUrl: string;
-  githubUrl?: string;
-  liveUrl?: string;
   bentoSpan: string;
   hoverVariant: 'tilt' | 'borderPulse' | 'verticalLift' | 'scaleRotate' | 'colorSweep';
 }
@@ -27,12 +24,10 @@ const PROJECTS: Project[] = [
     id: 1,
     title: 'Neural Vision Engine',
     category: 'AI / Machine Learning',
-    description: 'Real-time predictive computer vision framework running at sub-10ms neural inferencing time.',
-    fullDetails: 'Engineered a real-time computer vision pipeline utilizing WebGL and WebGPU bindings. Processes up to 120 FPS camera feeds locally in-browser with sub-10ms neural inferencing time.',
+    description: 'A browser-based computer vision concept focused on responsive, local inference.',
+    fullDetails: 'Concept direction for an in-browser vision tool that explores local, responsive inference across camera feeds.',
     tags: ['WebGPU', 'TypeScript', 'TensorFlow.js', 'Three.js'],
     imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop',
-    githubUrl: 'https://github.com',
-    liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 lg:col-span-8 row-span-2',
     hoverVariant: 'tilt',
   },
@@ -40,12 +35,10 @@ const PROJECTS: Project[] = [
     id: 2,
     title: 'Aetherium Protocol',
     category: 'Web3 & Security',
-    description: 'Decentralized identity verification powered by zero-knowledge cryptographic proofs.',
-    fullDetails: 'A Privacy-first Web3 authentication kit enabling zero-knowledge identity validation across multi-chain ecosystems without leaking private user metrics.',
+    description: 'A privacy-first identity concept built around zero-knowledge proofs and multi-chain access.',
+    fullDetails: 'Concept direction for a privacy-first identity layer using zero-knowledge proofs across multiple chains.',
     tags: ['Solidity', 'ZK-SNARKs', 'Next.js', 'Ethers.js'],
     imageUrl: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?q=80&w=1000&auto=format&fit=crop',
-    githubUrl: 'https://github.com',
-    liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 lg:col-span-4 row-span-1',
     hoverVariant: 'borderPulse',
   },
@@ -53,12 +46,10 @@ const PROJECTS: Project[] = [
     id: 3,
     title: 'Chronos Design System',
     category: 'UI / UX Framework',
-    description: 'High-density component library tailored for fast financial dashboards.',
-    fullDetails: 'An ultra-lightweight UI system built on Tailwind CSS and Radix Primitives, optimized for canvas rendering, live websocket streams, and heavy state updates.',
+    description: 'A component-system concept for dense, real-time financial dashboards.',
+    fullDetails: 'Concept direction for a compact interface system for dense, real-time financial dashboards.',
     tags: ['React', 'TailwindCSS', 'Radix UI', 'Storybook'],
     imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1000&auto=format&fit=crop',
-    githubUrl: 'https://github.com',
-    liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 md:col-span-6 lg:col-span-4 row-span-1',
     hoverVariant: 'verticalLift',
   },
@@ -66,12 +57,10 @@ const PROJECTS: Project[] = [
     id: 4,
     title: 'Vortex Audio Synthesizer',
     category: 'WebAudio & WASM',
-    description: 'Spatial 3D audio synthesizer and visualizer compiled inside WebAssembly.',
-    fullDetails: 'Leverages C++ compiled into WebAssembly for digital signal processing (DSP), coupled with Three.js node visualizers for spatial 3D audio graph representation.',
+    description: 'A spatial sound-design concept exploring browser audio and WebAssembly.',
+    fullDetails: 'Concept direction for spatial sound creation built around browser audio and WebAssembly.',
     tags: ['WebAssembly', 'C++', 'WebAudio API', 'Three.js'],
     imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=1000&auto=format&fit=crop',
-    githubUrl: 'https://github.com',
-    liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 md:col-span-6 lg:col-span-6 row-span-1',
     hoverVariant: 'scaleRotate',
   },
@@ -79,12 +68,10 @@ const PROJECTS: Project[] = [
     id: 5,
     title: 'Solstice Generative Engine',
     category: 'Generative Art',
-    description: 'Algorithmic artwork generator driven by dynamic user interaction and physical simulation.',
-    fullDetails: 'An interactive canvas generator using fluid dynamics and custom GLSL fragment shaders to synthesize organic visual outputs downloadable in vector formats.',
+    description: 'A generative-art concept shaped by fluid movement and shader-based visuals.',
+    fullDetails: 'Concept direction for a generative art tool using fluid motion and custom shader effects.',
     tags: ['GLSL', 'Canvas API', 'Math Physics', 'React'],
     imageUrl: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?q=80&w=1000&auto=format&fit=crop',
-    githubUrl: 'https://github.com',
-    liveUrl: 'https://example.com',
     bentoSpan: 'col-span-12 lg:col-span-6 row-span-1',
     hoverVariant: 'colorSweep',
   },
@@ -284,7 +271,7 @@ export const ProjectSection: React.FC = () => {
       id="projects"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="dark relative min-h-screen w-full scroll-mt-24 bg-[#030303] py-20 px-6 text-foreground select-none [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)] [WebkitMaskImage:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)]"
+      className="dark relative min-h-screen w-full scroll-mt-24 bg-[#05070b] px-6 py-24 text-foreground select-none [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)] [WebkitMaskImage:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)] md:px-10"
     >
       <motion.div data-project-background style={reducedMotion ? undefined : { y: backgroundY }} className="absolute inset-x-0 -inset-y-16 pointer-events-none z-0">
         <Canvas
@@ -306,22 +293,25 @@ export const ProjectSection: React.FC = () => {
         </Canvas>
       </motion.div>
 
-      <div className="relative z-10 max-w-7xl mx-auto">
-        <motion.div data-project-heading style={reducedMotion ? undefined : { y: headingY }} className="mb-16">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-3"
-          >
-            Featured Works
-          </motion.h2>
+      <div className="relative z-10 mx-auto max-w-[1440px]">
+        <motion.div data-project-heading style={reducedMotion ? undefined : { y: headingY }} className="mb-[clamp(3rem,7vw,6rem)] grid max-w-6xl gap-8 border-b border-white/12 pb-8 md:grid-cols-[minmax(0,1fr)_minmax(18rem,.62fr)] md:items-end">
+          <div>
+            <p className="mb-4 font-mono text-[11px] uppercase tracking-[.22em] text-cyan-200/70">02 / Planned builds · 05 directions</p>
+            <motion.h2
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="font-serif text-[clamp(3.5rem,7vw,7rem)] font-normal leading-[.88] tracking-[-.045em] text-white"
+            >
+              Featured works
+            </motion.h2>
+          </div>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-muted-foreground text-lg max-w-xl"
+            className="max-w-xl text-[clamp(1rem,1.25vw,1.2rem)] leading-relaxed text-white/70 md:justify-self-end"
           >
-            An interactive bento showcase styled with liquid glass elements and WebGL dynamics.
+            Five ideas on the build list, spanning AI, product interfaces, sound, and generative art.
           </motion.p>
         </motion.div>
 
@@ -379,8 +369,8 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
     const centerX = rect.width / 2;
     const centerY = rect.height / 2;
 
-    rotateX.set(((y - centerY) / centerY) * -12);
-    rotateY.set(((x - centerX) / centerX) * 12);
+    rotateX.set(((y - centerY) / centerY) * -5);
+    rotateY.set(((x - centerX) / centerX) * 5);
   };
 
   const handleMouseLeave = () => {
@@ -415,15 +405,14 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
       }}
       className={`
         ${project.bentoSpan}
-        liquid-glass-3d
-        relative group cursor-pointer rounded-2xl
-        bg-zinc-950/80 md:bg-transparent md:backdrop-blur-md flex flex-col justify-between
-        transition-shadow duration-300 ease-out
-        hover:shadow-[0_30px_60px_rgba(0,0,0,0.9),0_0_50px_rgba(255,255,255,0.15)]
+        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-100
+        liquid-glass-3d relative group cursor-pointer overflow-hidden rounded-2xl border border-white/15 bg-[#07090d] flex flex-col justify-between
+        transition-[border-color,box-shadow,transform] duration-300 ease-out
+        hover:border-cyan-100/40 hover:shadow-[0_24px_80px_rgba(0,0,0,0.55)]
       `}
     >
       <div 
-        className="absolute inset-0 z-0 rounded-2xl overflow-hidden transition-transform duration-500 ease-out group-hover:[transform:translateZ(-20px)]"
+        className="absolute inset-0 z-0 overflow-hidden transition-transform duration-500 ease-out group-hover:[transform:translateZ(-20px)]"
         style={{
           transformStyle: 'preserve-3d',
           clipPath: 'inset(0 round 1rem)',
@@ -435,12 +424,12 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
           alt={project.title}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 66vw, 900px"
-          className="w-full h-full object-cover object-center opacity-25 group-hover:opacity-40 group-hover:scale-110 transition-all duration-700 ease-out"
+          className="w-full h-full object-cover object-center opacity-40 saturate-[.78] group-hover:opacity-60 group-hover:scale-[1.04] transition-all duration-700 ease-out"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#05070b] via-[#05070b]/65 to-transparent" />
       </div>
 
-      <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl"><GlassSurface radius={16} /></div>
+      <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl"><GlassSurface radius={20} /></div>
 
       <motion.div
         className="pointer-events-none absolute -inset-px z-10 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 [transform:translateZ(10px)]"
@@ -448,29 +437,30 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
       />
 
       <div 
-        className="relative z-20 p-6 flex items-center justify-between transition-transform duration-500 ease-out group-hover:[transform:translateZ(50px)]"
+        className="relative z-20 flex items-start justify-between p-5 transition-transform duration-500 ease-out group-hover:[transform:translateZ(22px)] sm:p-7"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <span className="text-xs font-semibold uppercase tracking-wider text-foreground/80 border border-white/10 bg-zinc-900/80 rounded-full px-3 py-1 shadow-md">
-          {project.category}
-        </span>
+        <div className="grid justify-items-start gap-2 font-mono text-[9px] uppercase tracking-[.15em] text-white/70 sm:text-[10px]">
+          <span className="text-cyan-100/85">Concept · {String(index + 1).padStart(2, '0')} / 05</span>
+          <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1">{project.category}</span>
+        </div>
         
         <div 
-          className="p-2.5 rounded-full text-foreground bg-white/10 border border-white/20 transition-all duration-300 ease-out group-hover:[transform:translateZ(40px)_scale(1.1)] group-hover:bg-white group-hover:text-black magnetic-btn-glow"
+          className="rounded-full border border-white/25 p-2.5 text-white/80 transition-all duration-300 ease-out group-hover:border-cyan-100 group-hover:bg-cyan-100 group-hover:text-black"
         >
           <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </div>
       </div>
 
       <div 
-        className="relative z-20 p-6 pt-0 transition-transform duration-500 ease-out group-hover:[transform:translateZ(70px)]"
+        className="relative z-20 mt-auto p-5 pt-0 transition-transform duration-500 ease-out group-hover:[transform:translateZ(28px)] sm:p-7 sm:pt-0"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-white transition-colors drop-shadow-lg">
+        <h3 className="mb-2 max-w-[16ch] font-serif text-[clamp(1.55rem,2.2vw,2.25rem)] font-normal leading-[1.02] tracking-[-.025em] text-white drop-shadow-lg">
           {project.title}
         </h3>
 
-        <p className="text-muted-foreground text-sm leading-relaxed mb-4 line-clamp-2 drop-shadow-md">
+        <p className="mb-4 line-clamp-2 text-xs leading-relaxed text-white/75 drop-shadow-md sm:text-sm">
           {project.description}
         </p>
 
@@ -480,7 +470,7 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, onSelect }) => {
           {project.tags.map((tag) => (
             <span
               key={tag}
-              className="text-xs px-2.5 py-1 rounded-full text-muted-foreground border border-white/10 bg-zinc-900/70 shadow-sm"
+              className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[.08em] text-white/65"
             >
               {tag}
             </span>
@@ -530,7 +520,7 @@ const Modal: React.FC<ModalProps> = ({ project, onClose }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`project-dialog-${project.id}`}
-        className="liquid-glass-3d relative z-10 max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-2xl backdrop-blur-2xl"
+        className="relative z-10 max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-[#080b10] shadow-[0_30px_120px_rgba(0,0,0,.7)]"
       >
         <div className="relative h-48 w-full overflow-hidden">
           <Image src={project.imageUrl} alt={project.title} fill sizes="(max-width: 768px) 100vw, 672px" className="object-cover" />
@@ -540,19 +530,20 @@ const Modal: React.FC<ModalProps> = ({ project, onClose }) => {
             type="button"
             onClick={onClose}
             aria-label={`Close ${project.title} details`}
-            className="absolute top-4 right-4 p-2 rounded-full border border-white/20 bg-white/10 text-white hover:bg-white hover:text-black transition-colors"
+            className="absolute right-4 top-4 rounded-full border border-white/35 bg-black/55 p-2 text-white transition-colors hover:border-white hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-100"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-8 pt-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-foreground/80 border border-border/40 bg-secondary/30 backdrop-blur-md rounded-full px-3 py-1">
+        <div className="p-6 pt-3 sm:p-9 sm:pt-4">
+          <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[10px] uppercase tracking-[.15em] text-white/75">
             {project.category}
           </span>
 
-          <h3 id={`project-dialog-${project.id}`} className="text-3xl font-bold text-foreground mt-3 mb-4">{project.title}</h3>
+          <h3 id={`project-dialog-${project.id}`} className="mb-4 mt-4 font-serif text-4xl font-normal tracking-[-.04em] text-white sm:text-5xl">{project.title}</h3>
 
+          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200/70">Concept direction · Planned build</p>
           <p className="text-muted-foreground text-base leading-relaxed mb-6">
             {project.fullDetails}
           </p>
@@ -561,35 +552,13 @@ const Modal: React.FC<ModalProps> = ({ project, onClose }) => {
             {project.tags.map((tag) => (
               <span
                 key={tag}
-                className="text-xs px-3 py-1.5 rounded-full text-foreground border border-border/40 bg-secondary/30"
+                className="rounded-full border border-white/15 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.08em] text-white/70"
               >
                 {tag}
               </span>
             ))}
           </div>
 
-          <div className="flex items-center gap-4">
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/30 bg-white text-black font-semibold text-sm hover:scale-105 transition-transform"
-              >
-                <ExternalLink className="w-4 h-4" /> Live Demo
-              </a>
-            )}
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/10 text-white font-semibold text-sm hover:bg-white/20 transition-colors"
-              >
-                <Github className="w-4 h-4" /> Source Code
-              </a>
-            )}
-          </div>
         </div>
       </motion.div>
     </div>
