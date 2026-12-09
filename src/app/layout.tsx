@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "@/styles/liquid-glass.css";
+import DeviceGate from "@/components/DeviceGate";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://devharrycode.vercel.app"),
@@ -68,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       
       <body className="min-h-full flex flex-col">
-        {children}
+        <DeviceGate>{children}</DeviceGate>
       </body>
     </html>
   );
