@@ -165,7 +165,7 @@ export default function VideoBackground() {
         onClick={togglePlayback}
         aria-label={isPlaying ? "Pause video background" : "Play video background"}
         title="Toggle ambient video texture"
-        className="fixed bottom-6 left-6 z-50 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-3 py-2 text-white/65 backdrop-blur-xl transition hover:border-cyan-200/40 hover:bg-black/40 hover:text-white sm:bottom-8 sm:left-8"
+        className="fixed bottom-24 left-4 z-50 sm:bottom-6 sm:left-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-3 py-2 text-white/65 backdrop-blur-xl transition hover:border-cyan-200/40 hover:bg-black/40 hover:text-white sm:bottom-8 sm:left-8"
       >
         {isPlaying ? <Pause size={15} /> : <Play size={15} />}
         <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Texture</span>

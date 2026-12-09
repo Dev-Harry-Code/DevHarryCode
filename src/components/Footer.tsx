@@ -22,7 +22,7 @@ export default function Footer() {
           <div>
             <Link
               href="#"
-              className="group inline-flex items-baseline text-6xl font-bold tracking-[-0.08em] text-white transition-opacity hover:opacity-75 sm:text-8xl"
+              className="group inline-flex items-baseline text-[clamp(2.5rem,10vw,3.75rem)] font-bold tracking-[-0.08em] text-white transition-opacity hover:opacity-75 sm:text-8xl"
             >
               DevHarryCode<span className="text-white/40 transition-colors duration-300 ease-in-out group-hover:text-blue-500">.</span>
               <ArrowUpRight className="ml-2 h-6 w-6 -translate-y-1 text-white/50 transition-all duration-300 ease-in-out group-hover:-translate-y-2 group-hover:translate-x-1 group-hover:text-blue-500 sm:h-8 sm:w-8" />

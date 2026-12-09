@@ -335,12 +335,18 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
             }
           };
 
+          const simplify = window.matchMedia('(max-width: 1023px), (prefers-reduced-motion: reduce)').matches;
           bootTimerRef.current = setTimeout(() => {
             setIsBooting(false);
             setTerminalReady(true);
-            setIsAnimating(true);
-            requestAnimationFrame(animate);
-          }, 1600);
+            if (simplify) {
+              setDisplayedAscii(TARGET_ASCII);
+              setIsAnimating(false);
+            } else {
+              setIsAnimating(true);
+              requestAnimationFrame(animate);
+            }
+          }, simplify ? 350 : 1600);
         }
       },
       { threshold: 0.78 }
@@ -658,6 +664,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                     variant="ghost"
                     size="icon"
                     onClick={() => setSoundOn((s) => !s)}
+                    aria-label={soundOn ? 'Mute terminal sound' : 'Unmute terminal sound'}
                     className="h-5 w-5 text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-300 rounded p-0"
                   >
                     {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
@@ -703,7 +710,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                           type="button"
                           disabled={isAutoTyping}
                           onClick={() => handleMobileChipClick(c)}
-                          className="md:hidden rounded bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 text-[10px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-emerald-400 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="md:hidden min-h-9 rounded bg-zinc-900 border border-zinc-800 px-2 py-1 text-[11px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-emerald-400 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           /{c}
                         </button>
@@ -758,6 +765,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                   <Input
                     ref={inputRef}
                     type="text"
+                    aria-label="Terminal command"
                     value={query}
                     disabled={isAutoTyping}
                     onChange={(e) => setQuery(e.target.value)}
@@ -765,7 +773,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
                     onFocus={() => setIsFocused(true)}
                     onBlur={() => setIsFocused(false)}
                     placeholder={isAutoTyping ? 'Executing command...' : 'Type /bio, /skills...'}
-                    className="h-auto border-0 bg-transparent p-0 text-xs sm:text-sm font-mono text-zinc-100 shadow-none caret-transparent placeholder:text-zinc-600 focus-visible:ring-0"
+                    className="h-auto border-0 bg-transparent p-0 text-base md:text-sm font-mono text-zinc-100 shadow-none caret-transparent placeholder:text-zinc-600 focus-visible:ring-0"
                   />
                   {(isFocused || isAutoTyping) && (
                     <span

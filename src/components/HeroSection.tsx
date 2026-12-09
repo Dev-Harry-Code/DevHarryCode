@@ -141,7 +141,17 @@ function GlobeCardOverlay({
 export default function HeroSection() {
   const framerReducedMotion = useReducedMotion();
   const { phase, reducedMotion: contextReducedMotion } = useIntroSequence();
-  const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
+  const [compactLayout, setCompactLayout] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setCompactLayout(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  // On smaller screens use the same accessible, normal-flow layout as the
+  // reduced-motion experience rather than pinning a desktop-sized canvas.
+  const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion || compactLayout);
 
   const transitionRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
@@ -301,6 +311,11 @@ export default function HeroSection() {
   const keywordProps = (keyword: HeroKeyword) => ({
     tabIndex: 0, role: "button" as const, "aria-label": `Definition of ${keyword}`,
     onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>) => handleKeywordMove(event, keyword),
+    onClick: (event: React.MouseEvent<HTMLSpanElement>) => {
+      if (event.detail === 0) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      setPreview((current) => current?.keyword === keyword ? null : { keyword, x: clampPreview(rect.left, window.innerWidth, window.innerWidth < 640 ? 256 : 288), y: clampPreview(rect.bottom + 8, window.innerHeight, 150) });
+    },
     onKeyDown: (event: ReactKeyboardEvent<HTMLSpanElement>) => handleKeywordKeyDown(event, keyword),
     onFocus: (event: FocusEvent<HTMLSpanElement>) => handleKeywordFocus(event, keyword),
     onBlur: () => setPreview(null),
