@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowUpRight, Coffee, Heart } from "lucide-react";
 import Link from "next/link";
 
@@ -9,10 +9,9 @@ export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 65, damping: 28, mass: 1 });
-  const y = useTransform(progress, [0, 1], [65, 0]);
-  const rotateX = useTransform(progress, [0, 1], [-5, 0]);
-  const opacity = useTransform(progress, [0, 1], [0.65, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [65, 0]);
+  const rotateX = useTransform(scrollYProgress, [0, 1], [-5, 0]);
+  const opacity = useTransform(scrollYProgress, [0, 1], [0.65, 1]);
 
   return (
     <footer

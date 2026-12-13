@@ -219,7 +219,9 @@ export default function DotMeshBackground({
         isRunning = false;
         return;
       }
-      const minInterval = isMobile && ripples.length === 0 ? 1000 / 24 : 0;
+      // Keep the ambient field light while idle; return to full refresh for
+      // short pointer ripples so direct interaction still feels immediate.
+      const minInterval = ripples.length === 0 ? 1000 / (isMobile ? 24 : 30) : 0;
       if (minInterval === 0 || now - lastDrawTime >= minInterval) {
         lastDrawTime = now;
         draw(now);

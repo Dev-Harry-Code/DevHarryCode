@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../../.agents/skills/transitions-dev/_root.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -111,7 +112,7 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { @apply font-sans; scroll-behavior: smooth; scroll-padding-top: 90px; }
+  html { @apply font-sans; scroll-padding-top: 90px; }
   body { @apply bg-background text-foreground antialiased; }
   ::selection { background: color-mix(in oklab, var(--primary) 18%, transparent); color: var(--foreground); }
 }
@@ -166,12 +167,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .terminal-ambient__shooting-star--two { top: 40%; left: 30%; animation-delay: 1.5s; }
 
 /* Fluid glass layer that lives inside the terminal window */
-.terminal-fluid { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(135deg, rgba(8, 22, 30, 0.86), rgba(5, 7, 11, 0.72)); }
+.terminal-fluid { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(135deg, rgba(1, 4, 5, 0.92), rgba(2, 5, 6, 0.84)); }
 .terminal-fluid__blob { position: absolute; width: 55%; aspect-ratio: 1; border-radius: 999px; filter: blur(48px); opacity: 0.42; mix-blend-mode: screen; will-change: transform; }
-.terminal-fluid__blob--violet { top: -32%; left: -12%; background: radial-gradient(circle, rgba(40, 194, 232, 0.72), transparent 68%); animation: terminal-fluid-violet 16s ease-in-out infinite alternate; }
-.terminal-fluid__blob--blue { top: 22%; right: -20%; background: radial-gradient(circle, rgba(52, 137, 208, 0.68), transparent 68%); animation: terminal-fluid-blue 19s ease-in-out infinite alternate; }
-.terminal-fluid__blob--teal { bottom: -48%; left: 28%; background: radial-gradient(circle, rgba(0, 210, 190, 0.46), transparent 68%); animation: terminal-fluid-teal 22s ease-in-out infinite alternate; }
-.terminal-fluid__sheen { position: absolute; inset: -50%; opacity: 0.18; background: conic-gradient(from 210deg at 50% 50%, transparent, rgba(255, 255, 255, 0.24), transparent 22%, transparent 65%, rgba(64, 182, 218, 0.2), transparent 82%); filter: blur(28px); animation: terminal-fluid-sheen 26s linear infinite; }
+.terminal-fluid__blob--violet { top: -32%; left: -12%; background: radial-gradient(circle, rgba(126, 139, 158, 0.12), transparent 68%); animation: terminal-fluid-violet 16s ease-in-out infinite alternate; }
+.terminal-fluid__blob--blue { top: 22%; right: -20%; background: radial-gradient(circle, rgba(97, 111, 133, 0.1), transparent 68%); animation: terminal-fluid-blue 19s ease-in-out infinite alternate; }
+.terminal-fluid__blob--teal { bottom: -48%; left: 28%; background: radial-gradient(circle, rgba(160, 169, 180, 0.06), transparent 68%); animation: terminal-fluid-teal 22s ease-in-out infinite alternate; }
+.terminal-fluid__sheen { position: absolute; inset: -50%; opacity: 0.08; background: conic-gradient(from 210deg at 50% 50%, transparent, rgba(236, 240, 246, 0.1), transparent 22%, transparent 65%, rgba(132, 146, 166, 0.08), transparent 82%); filter: blur(28px); animation: terminal-fluid-sheen 26s linear infinite; }
 
 @keyframes terminal-fluid-violet { from { transform: translate3d(-8%, -4%, 0) scale(0.9); } to { transform: translate3d(28%, 24%, 0) scale(1.18); } }
 @keyframes terminal-fluid-blue { from { transform: translate3d(12%, -10%, 0) scale(0.92); } to { transform: translate3d(-24%, 22%, 0) scale(1.2); } }
@@ -330,4 +331,70 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   8% { opacity: 0.95; }
   30% { transform: translate(270px, -95px) rotate(-18deg); opacity: 0; }
   100% { opacity: 0; }
+}
+
+/* transitions.dev: restrained, scroll-triggered text reveals. */
+.t-stagger { display: block; }
+
+.t-stagger-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  filter: blur(var(--stagger-blur));
+  transition:
+    opacity var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease),
+    filter var(--stagger-dur) var(--stagger-ease);
+  will-change: transform, opacity, filter;
+}
+
+.t-stagger-line--2 { transition-delay: var(--stagger-stagger); }
+.t-stagger-line--3 { transition-delay: calc(var(--stagger-stagger) * 2); }
+
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+.t-stagger:not(.is-ready) .t-stagger-line {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.t-text-swap {
+  display: inline-block;
+  transform: translateY(0);
+  filter: blur(0);
+  opacity: 1;
+  transition:
+    transform var(--text-swap-dur) var(--text-swap-ease),
+    filter var(--text-swap-dur) var(--text-swap-ease),
+    opacity var(--text-swap-dur) var(--text-swap-ease);
+  will-change: transform, filter, opacity;
+}
+
+.t-text-swap.is-exit {
+  transform: translateY(calc(var(--text-swap-translate-y) * -1));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+}
+
+.t-text-swap.is-enter-start {
+  transform: translateY(var(--text-swap-translate-y));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+
+  .t-text-swap { transition: none !important; }
 }

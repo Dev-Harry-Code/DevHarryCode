@@ -5,11 +5,12 @@ import {
   motion,
   useMotionValueEvent,
   useScroll,
-  useSpring,
   useTransform,
 } from "framer-motion";
-import type { MotionStyle } from "framer-motion";
+import { useLenis } from "lenis/react";
+import type { MotionStyle, MotionValue } from "framer-motion";
 import type { CSSProperties, KeyboardEvent } from "react";
+import { TransitionTextSwap } from "./TransitionMotion";
 import styles from "./ServicesSection.module.css";
 
 type Service = {
@@ -79,32 +80,36 @@ const ARTWORKS: readonly Artwork[] = [
 ];
 
 const CARD_COUNT = ARTWORKS.length;
-const GAP_VIEWPORTS = 0.43;
-const STEP_DEGREES = 360 / CARD_COUNT;
+const CARD_ANGLE_STEP = 360 / CARD_COUNT;
+const CARD_PERSPECTIVE = 2500;
+const CARD_SCREEN_GAP = 20;
+const CARD_VERTICAL_STEP = 0.48;
+const CARD_LEAN_DEGREES = 8;
+const CARD_SURFACE_BOW_DEGREES = 22;
+const CURVE_SEGMENTS = 18;
+type CardMetrics = { cardWidth: number; radius: number; verticalGap: number };
+let cardMetricsCache: { viewportWidth: number; metrics: CardMetrics } | undefined;
 
 export default function ServicesSection() {
   const trackRef = useRef<HTMLElement>(null);
+  const lenis = useLenis();
   const [activeArtworkIndex, setActiveArtworkIndex] = useState(0);
   const activeService = ARTWORKS[activeArtworkIndex].service;
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
   });
-  const progress = useSpring(scrollYProgress, {
-    stiffness: 60,
-    damping: 22,
-    mass: 0.6,
-  });
+  const progress = scrollYProgress;
   const rise = useTransform(progress, (value) => {
-    const gap = Math.max(260, windowHeight() * GAP_VIEWPORTS);
+    const gap = getCardMetrics().verticalGap;
     return -value * CARD_COUNT * gap;
   });
-  // Each card advances one 36° position as it reaches the center. The complete
-  // stack therefore turns once while it travels through all ten artworks.
-  const turn = useTransform(progress, [0, 1], [0, -360]);
+  // Advance one full-ring step for each image so it reaches the front
+  // exactly when its image enters the center of the spiral.
+  const turn = useTransform(progress, [0, 1], [0, -CARD_ANGLE_STEP * CARD_COUNT]);
 
   useMotionValueEvent(progress, "change", (value) => {
-    const gap = Math.max(260, window.innerHeight * GAP_VIEWPORTS);
+    const gap = getCardMetrics().verticalGap;
     const travel = CARD_COUNT * gap;
     let nearestIndex = 0;
     let nearestDistance = Number.POSITIVE_INFINITY;
@@ -127,11 +132,21 @@ export default function ServicesSection() {
     const range = track.offsetHeight - window.innerHeight;
     const target = track.getBoundingClientRect().top + window.scrollY +
       (index / CARD_COUNT) * range;
-    window.scrollTo({
-      top: target,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  }, []);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (lenis) lenis.scrollTo(target, { immediate: true });
+      else window.scrollTo({ top: target, behavior: "instant" });
+      return;
+    }
+
+    if (lenis) {
+      lenis.scrollTo(target, {
+        duration: 1.1,
+        easing: (value) => 1 - Math.pow(1 - value, 3),
+      });
+    } else {
+      window.scrollTo({ top: target, behavior: "smooth" });
+    }
+  }, [lenis]);
 
   const scrollToService = useCallback((serviceIndex: number) => {
     const firstCard = ARTWORKS.findIndex((artwork) => artwork.service === serviceIndex);
@@ -160,7 +175,8 @@ export default function ServicesSection() {
               key={service.id}
               className={`${styles.word} ${index === activeService ? styles.wordActive : ""}`}
             >
-              {service.word}
+              <span className={styles.wordPrefix}>SERVICES</span>
+              <span>{service.word}</span>
             </span>
           ))}
         </div>
@@ -203,8 +219,10 @@ export default function ServicesSection() {
 
         <aside className={styles.detail} aria-live="polite" aria-atomic="true">
           <p className={styles.detailNumber}>0{activeService + 1} / SERVICE</p>
-          <h2>{SERVICES[activeService].title}</h2>
-          <p className={styles.description}>{SERVICES[activeService].description}</p>
+          <h2><TransitionTextSwap text={SERVICES[activeService].title} /></h2>
+          <p className={styles.description}>
+            <TransitionTextSwap text={SERVICES[activeService].description} />
+          </p>
           <ul className={styles.tags}>
             {SERVICES[activeService].tags.map((tag) => <li key={tag}>{tag}</li>)}
           </ul>
@@ -213,7 +231,7 @@ export default function ServicesSection() {
 
         <div className={styles.bottomHud} aria-hidden="true">
           <span>{SERVICES[activeService].description}</span>
-          <span>θ {String(Math.round(activeArtworkIndex * STEP_DEGREES)).padStart(3, "0")}° · Y {String((activeArtworkIndex * GAP_VIEWPORTS).toFixed(2)).padStart(5, "0")} · CARD {String(activeArtworkIndex + 1).padStart(2, "0")} / 10</span>
+          <span>θ {String(Math.round(activeArtworkIndex * CARD_ANGLE_STEP)).padStart(3, "0")}° · Y {String((activeArtworkIndex * getCardMetrics().verticalGap / windowHeight()).toFixed(2)).padStart(5, "0")} · CARD {String(activeArtworkIndex + 1).padStart(2, "0")} / 10</span>
         </div>
       </div>
 
@@ -243,37 +261,63 @@ function ArtworkCard({
 }: {
   artwork: Artwork;
   index: number;
-  progress: ReturnType<typeof useSpring>;
+  progress: MotionValue<number>;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const focusDistance = useTransform(progress, (value) => {
     const viewport = windowHeight();
-    const gap = Math.max(260, viewport * GAP_VIEWPORTS);
+    const gap = getCardMetrics().verticalGap;
     return Math.abs(index * gap - value * CARD_COUNT * gap) / viewport;
   });
-  const blur = useTransform(focusDistance, [0, 0.16, 0.28], [0, 0, 9], { clamp: true });
-  const opacity = useTransform(focusDistance, [0, 0.16, 0.45], [1, 0.7, 0.32], { clamp: true });
-  const shade = useTransform(focusDistance, [0, 0.16, 0.45], [0, 0.16, 0.5], { clamp: true });
-  const filter = useTransform(blur, (value) => `blur(${value}px)`);
+  const shade = useTransform(focusDistance, [0, 0.4, 0.82], [0, 0.08, 0.25], { clamp: true });
+  const facingAngle = useTransform(
+    progress,
+    (value) => index * CARD_ANGLE_STEP - value * CARD_ANGLE_STEP * CARD_COUNT,
+  );
+  const lean = useTransform(
+    facingAngle,
+    (value) => `${Math.sin((value * Math.PI) / 180) * CARD_LEAN_DEGREES}deg`,
+  );
   const overlay = useTransform(shade, (value) => `rgba(4, 5, 4, ${value})`);
-  const angle = index * STEP_DEGREES;
-  const viewport = windowHeight();
-  const gap = Math.max(260, viewport * GAP_VIEWPORTS);
-  const radius = Math.max(460, Math.min(viewport * 0.52, windowWidth() * 0.332));
+  const angle = index * CARD_ANGLE_STEP;
+  const { cardWidth, verticalGap: gap, radius } = getCardMetrics();
+  const maxSurfaceAngle = (CARD_SURFACE_BOW_DEGREES * Math.PI) / 180;
+  const surfaceRadius = cardWidth / (2 * Math.sin(maxSurfaceAngle));
+  const sliceStep = cardWidth / CURVE_SEGMENTS;
+  const sliceWidth = sliceStep + 12;
+  const cardHeight = cardWidth / 1.25;
+  const imageUrl = `https://lainagency.com${artwork.image}`;
   const placementStyle = {
+    "--card-width": `${cardWidth}px`,
     "--ring-y": `${index * gap}px`,
     "--ring-angle": `${angle}deg`,
     "--ring-radius": `${radius}px`,
-  } as CSSProperties;
+    "--ring-lean": lean,
+  } as unknown as MotionStyle;
   const cardStyle = {
-    "--art-image": `url("https://lainagency.com${artwork.image}")`,
-    filter,
-    opacity,
     "--shade": overlay,
   } as unknown as MotionStyle;
+  const imageSlices = Array.from({ length: CURVE_SEGMENTS }, (_, sliceIndex) => {
+    const horizontalPosition = (sliceIndex + 0.5) / CURVE_SEGMENTS - 0.5;
+    const sliceAngle = Math.asin(2 * horizontalPosition * Math.sin(maxSurfaceAngle));
+    const sliceDepth = -surfaceRadius * (1 - Math.cos(sliceAngle));
+    const sliceStyle = {
+      left: `${sliceIndex * sliceStep}px`,
+      width: `${sliceWidth}px`,
+      backgroundImage: `url("${imageUrl}")`,
+      backgroundSize: `${cardWidth}px ${cardHeight}px`,
+      backgroundPosition: `-${sliceIndex * sliceStep}px 0`,
+      "--slice-angle": `${(sliceAngle * 180) / Math.PI}deg`,
+      "--slice-depth": `${sliceDepth}px`,
+    } as CSSProperties;
+
+    return (
+      <span key={sliceIndex} className={styles.artworkImageSlice} style={sliceStyle} aria-hidden="true" />
+    );
+  });
 
   return (
-    <div className={styles.cardPlacement} style={placementStyle}>
+    <motion.div className={styles.cardPlacement} style={placementStyle}>
       <motion.button
         type="button"
         className={styles.artworkCard}
@@ -281,7 +325,9 @@ function ArtworkCard({
         aria-label={`Service ${String(artwork.service + 1).padStart(2, "0")}: ${artwork.title}`}
         onKeyDown={onKeyDown}
       >
-        <span className={styles.artworkImage} role="img" aria-label={artwork.imageAlt} />
+        <span className={styles.artworkImage} role="img" aria-label={artwork.imageAlt}>
+          {imageSlices}
+        </span>
         <span className={styles.artworkTopline} aria-hidden="true">
           <span>VISUAL REFERENCE</span>
           <span>SERVICE STUDY · {String(index + 1).padStart(2, "0")}</span>
@@ -292,7 +338,7 @@ function ArtworkCard({
         </span>
         <span className={styles.shade} aria-hidden="true" />
       </motion.button>
-    </div>
+    </motion.div>
   );
 }
 
@@ -302,4 +348,33 @@ function windowHeight() {
 
 function windowWidth() {
   return typeof window === "undefined" ? 1440 : window.innerWidth;
+}
+
+function getCardMetrics(): CardMetrics {
+  const viewportWidth = windowWidth();
+  if (cardMetricsCache?.viewportWidth === viewportWidth) return cardMetricsCache.metrics;
+
+  const cardWidth = Math.max(340, Math.min(viewportWidth * 0.22, 560));
+  const angle = (CARD_ANGLE_STEP * Math.PI) / 180;
+  let lowerRadius = cardWidth;
+  let upperRadius = cardWidth * 3;
+
+  // Find the ring radius that leaves a 20px projected gap between the
+  // centered card and its neighbor at the same depth.
+  for (let iteration = 0; iteration < 24; iteration += 1) {
+    const radius = (lowerRadius + upperRadius) / 2;
+    const frontScale = CARD_PERSPECTIVE / (CARD_PERSPECTIVE - radius);
+    const neighborScale = CARD_PERSPECTIVE / (CARD_PERSPECTIVE - radius * Math.cos(angle));
+    const projectedGap = radius * Math.sin(angle) * neighborScale -
+      (cardWidth * (frontScale + neighborScale)) / 2;
+
+    if (projectedGap < CARD_SCREEN_GAP) lowerRadius = radius;
+    else upperRadius = radius;
+  }
+
+  const radius = (lowerRadius + upperRadius) / 2;
+  const verticalGap = (cardWidth / 1.25) * CARD_VERTICAL_STEP;
+  const metrics = { cardWidth, radius, verticalGap };
+  cardMetricsCache = { viewportWidth, metrics };
+  return metrics;
 }

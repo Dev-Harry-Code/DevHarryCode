@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, Bodoni_Moda, IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from "next/font/google";
+import { Bebas_Neue, Bodoni_Moda, IBM_Plex_Mono, IBM_Plex_Sans, Montserrat, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import "lenis/dist/lenis.css";
 import "@/styles/liquid-glass.css";
 import DeviceGate from "@/components/DeviceGate";
+import LenisProvider from "@/components/LenisProvider";
 
 const displayFont = Bebas_Neue({
   variable: "--font-bebas",
@@ -36,6 +38,13 @@ const monoFont = IBM_Plex_Mono({
 
 const interfaceFont = Space_Grotesk({
   variable: "--font-space-grotesk",
+  weight: "variable",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const montserratFont = Montserrat({
+  variable: "--font-montserrat",
   weight: "variable",
   subsets: ["latin"],
   display: "swap",
@@ -103,11 +112,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`h-full antialiased font-sans scroll-smooth scroll-pt-30 ${displayFont.variable} ${editorialFont.variable} ${bodyFont.variable} ${monoFont.variable} ${interfaceFont.variable}`}
+      className={`h-full antialiased font-sans scroll-pt-30 ${displayFont.variable} ${editorialFont.variable} ${bodyFont.variable} ${monoFont.variable} ${interfaceFont.variable} ${montserratFont.variable}`}
     >
       
       <body className="min-h-full flex flex-col">
-        <DeviceGate>{children}</DeviceGate>
+        <DeviceGate>
+          <LenisProvider>{children}</LenisProvider>
+        </DeviceGate>
       </body>
     </html>
   );

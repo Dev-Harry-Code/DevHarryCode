@@ -680,6 +680,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
               {/* Terminal Content Container */}
               <div 
                 ref={scrollAreaRef} 
+                data-lenis-prevent
                 className="flex-1 min-h-0 overflow-y-auto px-4 py-3"
               >
                 <div className="relative min-h-[70px] sm:min-h-[120px] overflow-x-auto no-scrollbar">

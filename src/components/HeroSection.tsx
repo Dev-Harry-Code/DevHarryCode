@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { X } from "lucide-react";
 import { GlassSurface } from "@/components/LiquidGlass/LiquidGlass";
-import AboutSection, { TerminalBackdrop } from "@/components/AboutSection";
+import AboutSection from "@/components/AboutSection";
+import VoidSpaceBackground from "@/components/VoidSpaceBackground";
 import DotMeshBackground from "@/components/DotMeshBackground";
 import HeroKeywordPreview, { type HeroKeyword } from "@/components/HeroKeywordPreview";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
@@ -190,7 +191,19 @@ export default function HeroSection() {
       setTerminalLeaving(terminalExit > 0.02);
       scrollProgress.set(progress);
       terminalScroll.set(terminalExit);
-      if (first) { easedProgress.jump(progress); easedTerminalScroll.jump(terminalExit); first = false; }
+      if (first) {
+        // Hydrate the transition state for direct #about loads and restored
+        // scroll positions, where the motion-value listener may miss its
+        // initial change event.
+        const terminalReady = progress >= 0.76;
+        setTerminalMounted(progress >= 0.62);
+        exitCompleteRef.current = terminalReady;
+        setExitComplete(terminalReady);
+        setTerminalOpened(terminalReady);
+        easedProgress.jump(progress);
+        easedTerminalScroll.jump(terminalExit);
+        first = false;
+      }
     };
     sync();
     window.addEventListener("scroll", sync, { passive: true });
@@ -388,19 +401,10 @@ export default function HeroSection() {
   const terminalY = useTransform(easedTerminalScroll, [0, 1], [0, -viewportHeight * 0.3]);
   const terminalTilt = useTransform(easedTerminalScroll, [0, 0.9], [0, 65]);
   const terminalOpacity = useTransform(easedTerminalScroll, [0.08, 0.9], [1, 0]);
+  const terminalBlackoutOpacity = useTransform(easedTerminalScroll, [0, 0.82, 0.96, 1], [0, 0, 1, 1]);
   const backdropY = useTransform(easedTerminalScroll, [0, 1], [0, -viewportHeight * 0.08]);
   const heroFade = useTransform(easedProgress, [0.12, 0.45], [1, 0]);
   const backdropOpacity = useTransform(easedProgress, [0.43, 0.56], [0, 1]);
-  const backdropMask = useTransform([exitX, exitY, exitScale], values => {
-    const [x, y, scale] = values as number[];
-    const cx = globeMetrics.x + x;
-    const cy = globeMetrics.y + y;
-    const radius = globeMetrics.radius * scale;
-    // Reveal only behind the globe: a soft circular edge intersects a soft
-    // left-to-right boundary, following the ball's actual animated position.
-    return `radial-gradient(circle ${radius}px at ${cx}px ${cy}px, transparent 68%, black 120%), linear-gradient(to right, transparent ${cx}px, black ${cx + radius * 0.8}px)`;
-  });
-
   const globeTransition = reducedMotion
     ? { duration: 0.25 }
     : phase === "waiting-consent"
@@ -435,11 +439,11 @@ export default function HeroSection() {
         <motion.div
           data-terminal-background
           aria-hidden="true"
-          style={{ opacity: backdropOpacity, maskImage: backdropMask, WebkitMaskImage: backdropMask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
-          className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[linear-gradient(to_bottom,transparent_0%,#03040a_22%,#03040a_78%,transparent_100%)]"
+          style={{ opacity: backdropOpacity }}
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[#010204]"
         >
-          <motion.div className="absolute inset-[-12%]" style={{ y: backdropY }}>
-            <TerminalBackdrop />
+          <motion.div className="absolute inset-0" style={{ y: backdropY }}>
+            <VoidSpaceBackground />
           </motion.div>
         </motion.div>
       )}
@@ -535,6 +539,14 @@ export default function HeroSection() {
           />
         )}
       </AnimatePresence>
+      {!reducedMotion && (
+        <motion.div
+          data-about-blackout
+          aria-hidden="true"
+          style={{ opacity: terminalBlackoutOpacity }}
+          className="pointer-events-none absolute inset-0 z-[40] bg-black"
+        />
+      )}
     </section>
     {reducedMotion && <AboutSection />}
     </div>
