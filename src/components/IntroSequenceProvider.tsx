@@ -72,9 +72,9 @@ export function IntroSequenceProvider({ children }: { children: ReactNode }) {
 
     const grantConsent = () => {
       setConsentGranted(true);
+      setGlobeReady(true);
       if (motionQuery.matches || window.scrollY > 300) {
         setPhase("complete");
-        setGlobeReady(true);
         return;
       }
       setPhase((prev) => (prev === "waiting-consent" ? "globe-assembling" : prev));

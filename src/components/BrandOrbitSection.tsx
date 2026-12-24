@@ -2,12 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useInView, useReducedMotion, useScroll } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
 import styles from "./BrandOrbitSection.module.css";
+import { BRAND_ORBIT_READY_EVENT, PRELOAD_BRAND_ORBIT_EVENT } from "@/lib/brandOrbitManifest";
 import {
   BRAND_ORBIT_SOURCES,
   BRAND_ORBIT_PANEL_COUNT,
+  BRAND_ORBIT_REEL_SRC,
 } from "@/lib/brandOrbitManifest";
 
 const BrandOrbitCanvas = dynamic(() => import("./BrandOrbitCanvas"), {
@@ -15,13 +17,12 @@ const BrandOrbitCanvas = dynamic(() => import("./BrandOrbitCanvas"), {
   loading: () => null,
 });
 
-const LAIN_REEL = "https://lainagency.com/media/lain-reel.mp4";
-
 export default function BrandOrbitSection() {
   const sectionRef = useRef<HTMLElement>(null);
   // Let the hero finish its own WebGL intro before mounting this second scene.
   // Start preparing it well before it reaches the viewport so its assets can settle.
-  const isNearViewport = useInView(sectionRef, { margin: "70% 0px" });
+  const isNearViewport = useInView(sectionRef, { margin: "120% 0px" });
+  const isActivelyVisible = useInView(sectionRef, { margin: "30% 0px" });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start start", "end end"],
@@ -29,6 +30,13 @@ export default function BrandOrbitSection() {
   const prefersReducedMotion = useReducedMotion();
   const { phase } = useIntroSequence();
   const [isDesktop, setIsDesktop] = useState(false);
+  const [preloadRequested, setPreloadRequested] = useState(false);
+
+  useEffect(() => {
+    const requestPreload = () => setPreloadRequested(true);
+    window.addEventListener(PRELOAD_BRAND_ORBIT_EVENT, requestPreload);
+    return () => window.removeEventListener(PRELOAD_BRAND_ORBIT_EVENT, requestPreload);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 900px)");
@@ -38,7 +46,12 @@ export default function BrandOrbitSection() {
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  const showScene = isDesktop && !prefersReducedMotion && phase === "complete" && isNearViewport;
+  const showScene = isDesktop && !prefersReducedMotion && (
+    preloadRequested || (phase === "complete" && isNearViewport)
+  );
+  const notifySceneReady = useCallback(() => {
+    window.dispatchEvent(new Event(BRAND_ORBIT_READY_EVENT));
+  }, []);
 
   return (
     <>
@@ -55,7 +68,12 @@ export default function BrandOrbitSection() {
             <div className={styles.stickyStage}>
               <div className={styles.grid} aria-hidden="true" />
               {showScene ? (
-                <BrandOrbitCanvas videoSrc={LAIN_REEL} progress={scrollYProgress} />
+                <BrandOrbitCanvas
+                  videoSrc={BRAND_ORBIT_REEL_SRC}
+                  progress={scrollYProgress}
+                  active={isActivelyVisible}
+                  onReady={notifySceneReady}
+                />
               ) : (
                 <div className={styles.sceneLoading} aria-hidden="true" />
               )}

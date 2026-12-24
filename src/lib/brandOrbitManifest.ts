@@ -11,6 +11,11 @@ export const BRAND_ORBIT_SOURCES = [
   { title: "LOIRE / BRAND & WEB", src: "https://lainagency.com/images/27673404_Loire.webp" },
 ] as const;
 
+export const BRAND_ORBIT_REEL_SRC = "https://lainagency.com/media/lain-reel.mp4";
+
+export const PRELOAD_BRAND_ORBIT_EVENT = "portfolio:preload-brand-orbit";
+export const BRAND_ORBIT_READY_EVENT = "portfolio:brand-orbit-ready";
+
 export type BrandOrbitPanel = {
   id: number;
   row: number;
@@ -41,7 +46,7 @@ export const BRAND_ORBIT_PANELS: readonly BrandOrbitPanel[] = Array.from(
       sourceIndex,
       title: source.title,
       src: source.src,
-      angle: -135 + (column / (BRAND_ORBIT_COLUMNS - 1)) * 270,
+      angle: -180 + ((column + 0.5) / BRAND_ORBIT_COLUMNS) * 360,
       y: (BRAND_ORBIT_ROWS - 1) / 2 - row,
     };
   },

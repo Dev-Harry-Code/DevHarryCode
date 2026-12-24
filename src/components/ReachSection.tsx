@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import styles from "./ReachSection.module.css";
 import { StaggerReveal } from "./TransitionMotion";
 
@@ -29,6 +29,22 @@ function globePoint(lat: number, lon: number, rotation: number): Point {
 
 export default function ReachSection() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const compassRef = useRef<HTMLDivElement>(null);
+
+  const trackCompass = (event: PointerEvent<HTMLDivElement>) => {
+    const frame = compassRef.current;
+    if (!frame) return;
+    const bounds = frame.getBoundingClientRect();
+    const x = (event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width / 2);
+    const y = (event.clientY - (bounds.top + bounds.height / 2)) / (bounds.height / 2);
+    frame.style.setProperty("--bearing", `${Math.atan2(y, x) * (180 / Math.PI) * 0.22}deg`);
+  };
+
+  const resetCompass = () => {
+    const frame = compassRef.current;
+    if (!frame) return;
+    frame.style.setProperty("--bearing", "0deg");
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -145,26 +161,52 @@ export default function ReachSection() {
     };
 
     const animate = () => {
+      if (!isRunning) return;
       rotation += 0.0018;
       draw();
-      if (!reduceMotion.matches) frame = window.requestAnimationFrame(animate);
+      frame = window.requestAnimationFrame(animate);
+    };
+
+    let isRunning = false;
+    let isVisible = false;
+    const syncLoop = () => {
+      const shouldRun = isVisible && !reduceMotion.matches && document.visibilityState === "visible";
+      if (shouldRun && !isRunning) {
+        isRunning = true;
+        frame = window.requestAnimationFrame(animate);
+      } else if (!shouldRun && isRunning) {
+        isRunning = false;
+        window.cancelAnimationFrame(frame);
+      }
     };
 
     resize();
-    if (!reduceMotion.matches) frame = window.requestAnimationFrame(animate);
+    const intersection = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) draw();
+        syncLoop();
+      },
+      { rootMargin: "120px 0px" },
+    );
+    intersection.observe(section);
     const observer = new ResizeObserver(resize);
     observer.observe(section);
     const onMotionChange = () => {
-      window.cancelAnimationFrame(frame);
       if (reduceMotion.matches) draw();
-      else frame = window.requestAnimationFrame(animate);
+      syncLoop();
     };
+    const onVisibilityChange = () => syncLoop();
     reduceMotion.addEventListener("change", onMotionChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      isRunning = false;
       window.cancelAnimationFrame(frame);
+      intersection.disconnect();
       observer.disconnect();
       reduceMotion.removeEventListener("change", onMotionChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 
@@ -173,21 +215,43 @@ export default function ReachSection() {
       <div className={styles.grid} aria-hidden="true" />
       <p className={styles.eyebrow}>[ REACH ]</p>
       <div className={styles.copy}>
-        <p className={styles.kicker}>DEVHARRYCODE · WORKING EVERYWHERE</p>
+          <p className={styles.kicker}>INDEPENDENT DEVELOPER · WEB · AI · INTERACTION</p>
         <h2 id="reach-title" className={styles.title}>
           <StaggerReveal>
-            <span className="t-stagger-line t-stagger-line--1">One studio,</span>
-            <span className="t-stagger-line t-stagger-line--2">every time zone.</span>
+            <span className="t-stagger-line t-stagger-line--1">Thoughtful ideas,</span>
+            <span className="t-stagger-line t-stagger-line--2">built to work.</span>
           </StaggerReveal>
         </h2>
         <p className={styles.description}>
           <StaggerReveal>
             <span className="t-stagger-line t-stagger-line--1">
-              We design and build for teams all over the map, from Jakarta to Zurich,
-              New York to Dubai.
+              I build full-stack products, useful AI tools, and interactive experiences. Have a thoughtful idea? Let’s make it real.
             </span>
           </StaggerReveal>
         </p>
+          <a className={styles.contactLink} href="mailto:dev.harshalsharma@gmail.com">LET’S TALK ABOUT IT <span aria-hidden="true">↗</span></a>
+      </div>
+      <div
+        ref={compassRef}
+        className={styles.compassFrame}
+        aria-hidden="true"
+        onPointerMove={trackCompass}
+        onPointerLeave={resetCompass}
+      >
+        <span className={styles.compassDegree} data-position="north">000°</span>
+        <span className={styles.compassDegree} data-position="north-east">045°</span>
+        <span className={styles.compassDegree} data-position="east">090°</span>
+        <span className={styles.compassDegree} data-position="south-east">135°</span>
+        <span className={styles.compassDegree} data-position="south">180°</span>
+        <span className={styles.compassDegree} data-position="south-west">225°</span>
+        <span className={styles.compassDegree} data-position="west">270°</span>
+        <span className={styles.compassDegree} data-position="north-west">315°</span>
+        <span className={styles.compassNorth}>N</span>
+        <span className={styles.compassEast}>E</span>
+        <span className={styles.compassSouth}>S</span>
+        <span className={styles.compassWest}>W</span>
+        <span className={styles.compassNeedle} />
+        <span className={styles.compassCenter} />
       </div>
       <canvas
         ref={canvasRef}
@@ -200,8 +264,8 @@ export default function ReachSection() {
         ))}
       </ul>
       <div className={styles.footer}>
-        <span>NOW SHIPPING</span>
-        <span>DEVHARRYCODE <i>→</i> THE WORLD</span>
+        <span>CURIOUS BY NATURE · BUILDING WITH INTENT</span>
+        <span>IDEAS <i>→</i> WORKING SOFTWARE</span>
       </div>
       <p className={styles.readout}>LAT −01.50° · LON +118.00°</p>
     </section>

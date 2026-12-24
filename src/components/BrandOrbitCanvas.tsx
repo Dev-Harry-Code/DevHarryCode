@@ -3,7 +3,7 @@
 import { Environment, Html, Lightformer, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { motion, type MotionValue } from "framer-motion";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import styles from "./BrandOrbitSection.module.css";
 import {
@@ -17,10 +17,27 @@ const WALL_RADIUS = 13;
 const PANEL_ROW_GAP = 2.9;
 const WORDMARK_ASSET = "/assets/brand-orbit/devharrycode.glb";
 
-type Props = { videoSrc: string; progress: MotionValue<number> };
+export function preloadBrandOrbitModel() {
+  useGLTF.preload(WORDMARK_ASSET);
+}
 
-export default function BrandOrbitCanvas({ videoSrc, progress }: Props) {
+type Props = { videoSrc: string; progress: MotionValue<number>; active?: boolean; onReady?: () => void };
+
+export default function BrandOrbitCanvas({ videoSrc, progress, active = true, onReady }: Props) {
   const pointer = useRef({ x: 0, y: 0 });
+  const readyParts = useRef(new Set<string>());
+  const readyReported = useRef(false);
+  const [hasBooted, setHasBooted] = useState(false);
+  const reportFirstFrame = useCallback((part: string) => {
+    if (readyReported.current || readyParts.current.has(part)) return;
+    readyParts.current.add(part);
+    if (readyParts.current.size === 2) {
+      readyReported.current = true;
+      setHasBooted(true);
+      onReady?.();
+    }
+  }, [onReady]);
+  const frameloop = active || !hasBooted ? "always" : "never";
 
   return (
     <motion.div
@@ -36,20 +53,22 @@ export default function BrandOrbitCanvas({ videoSrc, progress }: Props) {
         <div className={styles.wallRevealMask}>
           <Canvas
             className={styles.wallCanvas}
+            frameloop={frameloop}
             camera={{ position: [0, 0, 16], fov: 42, near: 0.1, far: 100 }}
             dpr={1}
-            gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+            gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
             onCreated={({ gl }) => {
               gl.setClearColor("#030405", 0);
               gl.outputColorSpace = THREE.SRGBColorSpace;
               gl.toneMapping = THREE.ACESFilmicToneMapping;
             }}
           >
-            <WallScene progress={progress} pointer={pointer} videoSrc={videoSrc} />
+            <WallScene progress={progress} pointer={pointer} videoSrc={videoSrc} onFirstFrame={() => reportFirstFrame("wall")} />
           </Canvas>
         </div>
         <Canvas
           className={styles.chromeCanvas}
+          frameloop={frameloop}
           camera={{ position: [0, 0, 15], fov: 38, near: 0.1, far: 100 }}
           dpr={1}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
@@ -60,7 +79,7 @@ export default function BrandOrbitCanvas({ videoSrc, progress }: Props) {
           }}
         >
           <Suspense fallback={null}>
-            <ChromeWordmarkStage progress={progress} pointer={pointer} />
+            <ChromeWordmarkStage progress={progress} pointer={pointer} onFirstFrame={() => reportFirstFrame("chrome")} />
           </Suspense>
         </Canvas>
       </>
@@ -70,8 +89,8 @@ export default function BrandOrbitCanvas({ videoSrc, progress }: Props) {
 
 function createGalleryReflectionMap() {
   const canvas = document.createElement("canvas");
-  canvas.width = 2048;
-  canvas.height = 1024;
+  canvas.width = 1024;
+  canvas.height = 512;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Could not create the chrome reflection environment");
 
@@ -85,10 +104,10 @@ function createGalleryReflectionMap() {
   const panelColors = ["#9aa9b7", "#728ca8", "#e3dfd2", "#8f9c91", "#3e5877", "#c0b7a5"];
   for (let row = 0; row < 3; row += 1) {
     for (let column = 0; column < 10; column += 1) {
-      const x = 42 + column * 198;
-      const y = 170 + row * 210;
-      const width = 148 + ((column + row) % 3) * 12;
-      const height = 112;
+      const x = 21 + column * 99;
+      const y = 85 + row * 105;
+      const width = 74 + ((column + row) % 3) * 6;
+      const height = 56;
       const image = context.createLinearGradient(x, y, x + width, y + height);
       image.addColorStop(0, panelColors[(column * 2 + row) % panelColors.length]);
       image.addColorStop(1, row === 1 ? "#17202d" : "#333b45");
@@ -97,17 +116,17 @@ function createGalleryReflectionMap() {
       context.fillStyle = "rgba(240,244,248,.78)";
       context.fillRect(x, y + height * 0.7, width, height * 0.3);
       context.fillStyle = "rgba(20,25,32,.74)";
-      context.fillRect(x + 8, y + height * 0.76, width * 0.48, 3);
-      context.fillRect(x + 8, y + height * 0.85, width * 0.72, 2);
+      context.fillRect(x + 4, y + height * 0.76, width * 0.48, 2);
+      context.fillRect(x + 4, y + height * 0.85, width * 0.72, 1);
     }
   }
 
   const strips: Array<[number, number, string]> = [
-    [110, 32, "#f4f7ff"],
-    [520, 20, "#b9d8ff"],
-    [1010, 42, "#ffffff"],
-    [1530, 18, "#cedfff"],
-    [1900, 30, "#ffffff"],
+    [55, 16, "#f4f7ff"],
+    [260, 10, "#b9d8ff"],
+    [505, 21, "#ffffff"],
+    [765, 9, "#cedfff"],
+    [950, 15, "#ffffff"],
   ];
   for (const [x, width, color] of strips) {
     const strip = context.createLinearGradient(x, 0, x + width, 0);
@@ -115,7 +134,7 @@ function createGalleryReflectionMap() {
     strip.addColorStop(0.5, color);
     strip.addColorStop(1, "rgba(255,255,255,0)");
     context.fillStyle = strip;
-    context.fillRect(x, 40, width, canvas.height - 80);
+    context.fillRect(x, 20, width, canvas.height - 40);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -164,41 +183,46 @@ const smoothRange = (value: number, start: number, end: number) => {
   return t * t * (3 - 2 * t);
 };
 
-function getOrbitCameraPosition(progress: number, baseDistance: number): THREE.Vector3 {
+const _orbitPos = new THREE.Vector3();
+const _orbitUnder = new THREE.Vector3();
+const _orbitAbove = new THREE.Vector3();
+const TAN_7_5 = Math.tan(THREE.MathUtils.degToRad(7.5));
+const TAN_12 = Math.tan(THREE.MathUtils.degToRad(12));
+
+function writeOrbitCameraPosition(out: THREE.Vector3, progress: number, baseDistance: number): THREE.Vector3 {
   // Let the full wordmark turn finish before the camera begins its pass.
   // The camera dips only 7.5° below the wordmark, then settles 12° above it.
   const under = smoothRange(progress, 0.82, 0.855);
   const rise = smoothRange(progress, 0.855, 0.91);
-  const position = new THREE.Vector3(0, 0, baseDistance);
-  const underside = new THREE.Vector3(
-    -baseDistance * 0.06,
-    -Math.tan(THREE.MathUtils.degToRad(7.5)) * baseDistance,
-    baseDistance,
-  );
-  const above = new THREE.Vector3(
-    -baseDistance * 0.08,
-    Math.tan(THREE.MathUtils.degToRad(12)) * baseDistance,
-    baseDistance,
-  );
-  position.lerp(underside, under);
-  position.lerp(above, rise);
-  return position;
+  out.set(0, 0, baseDistance);
+  _orbitUnder.set(-baseDistance * 0.06, -TAN_7_5 * baseDistance, baseDistance);
+  _orbitAbove.set(-baseDistance * 0.08, TAN_12 * baseDistance, baseDistance);
+  out.lerp(_orbitUnder, under);
+  out.lerp(_orbitAbove, rise);
+  return out;
 }
 
 function WallScene({
   progress,
   pointer,
   videoSrc,
+  onFirstFrame,
 }: {
   progress: MotionValue<number>;
   pointer: React.RefObject<{ x: number; y: number }>;
   videoSrc: string;
+  onFirstFrame: () => void;
 }) {
   const wall = useRef<THREE.Group>(null);
   const eased = useRef({ x: 0, y: 0 });
+  const firstFrameReported = useRef(false);
   const { camera } = useThree();
 
   useFrame((_, delta) => {
+    if (!firstFrameReported.current) {
+      firstFrameReported.current = true;
+      onFirstFrame();
+    }
     const inputProgress = THREE.MathUtils.clamp(progress.get(), 0, 1);
     // Lenis smooths native scroll for the full page. Read its native progress
     // directly so this scene stays in sync with the covering section.
@@ -223,8 +247,8 @@ function WallScene({
       wall.current.position.y = 0;
       wall.current.position.x = mouseX * 0.42;
     }
-    const cameraPosition = getOrbitCameraPosition(inputProgress, 16);
-    camera.position.copy(cameraPosition);
+    writeOrbitCameraPosition(_orbitPos, inputProgress, 16);
+    camera.position.copy(_orbitPos);
     camera.lookAt(0, 0, 0);
 
   });
@@ -249,9 +273,11 @@ function WallScene({
 function ChromeWordmarkStage({
   progress,
   pointer,
+  onFirstFrame,
 }: {
   progress: MotionValue<number>;
   pointer: React.RefObject<{ x: number; y: number }>;
+  onFirstFrame: () => void;
 }) {
   const wordmark = useRef<THREE.Group>(null);
   const spotlight = useRef<THREE.SpotLight>(null);
@@ -265,11 +291,16 @@ function ChromeWordmarkStage({
   });
   const reflectionMap = useMemo(() => createGalleryReflectionMap(), []);
   const spotlightTarget = useMemo(() => new THREE.Object3D(), []);
+  const firstFrameReported = useRef(false);
   const { camera, viewport } = useThree();
 
   useEffect(() => () => reflectionMap.dispose(), [reflectionMap]);
 
   useFrame((state, delta) => {
+    if (!firstFrameReported.current) {
+      firstFrameReported.current = true;
+      onFirstFrame();
+    }
     easedPointer.current.x = THREE.MathUtils.damp(easedPointer.current.x, pointer.current?.x ?? 0, 4.5, delta);
     easedPointer.current.y = THREE.MathUtils.damp(easedPointer.current.y, pointer.current?.y ?? 0, 4.5, delta);
     const springDelta = Math.min(delta, 0.05);
@@ -289,8 +320,8 @@ function ChromeWordmarkStage({
     const idleTilt = Math.sin(time * 0.72 + 0.35) * THREE.MathUtils.degToRad(1.5) * floatEnvelope;
     const idleRoll = Math.sin(time * 0.58 + 0.8) * THREE.MathUtils.degToRad(0.55) * floatEnvelope;
     const settleSpring = Math.sin(straighten * Math.PI * 2.5) * Math.exp(-straighten * 3.2) * THREE.MathUtils.degToRad(2.5);
-    const cameraPosition = getOrbitCameraPosition(p, 15);
-    camera.position.copy(cameraPosition);
+    writeOrbitCameraPosition(_orbitPos, p, 15);
+    camera.position.copy(_orbitPos);
     camera.lookAt(0, 0, 0);
 
     // Complete the slow axial turn before the camera starts its shallow pass.
@@ -313,11 +344,6 @@ function ChromeWordmarkStage({
     wordmark.current.rotation.x = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(20), -0.08, straighten) + settleSpring + easedPointer.current.tiltX + idleTilt;
     wordmark.current.rotation.y = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(60), 0.025, straighten) + THREE.MathUtils.degToRad(360) * rotationShot + easedPointer.current.tiltY;
     wordmark.current.rotation.z = THREE.MathUtils.lerp(Math.PI / 15, 0, straighten) - easedPointer.current.tiltY * 0.18 + idleRoll;
-    wordmark.current.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) material.opacity = 1;
-    });
   });
 
   return (
@@ -368,9 +394,9 @@ function ChromeWordmark({ wordmarkRef }: { wordmarkRef: React.RefObject<THREE.Gr
         : object.material.clone();
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
-        material.transparent = true;
-        material.depthWrite = false;
-        material.opacity = 0;
+        material.transparent = false;
+        material.depthWrite = true;
+        material.opacity = 1;
         if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
           material.metalness = 1;
           material.roughness = 0.035;

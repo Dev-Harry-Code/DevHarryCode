@@ -51,7 +51,7 @@
 
 .copy {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   top: 28%;
   left: 12.2%;
   width: min(36vw, 540px);
@@ -81,6 +81,117 @@
   letter-spacing: 0.045em;
   line-height: 1.8;
   text-transform: uppercase;
+}
+
+.contactLink {
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1.7rem;
+  padding: .8rem 0;
+  border-bottom: 1px solid rgba(23, 25, 29, .38);
+  color: #17191d;
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: .66rem;
+  letter-spacing: .1em;
+  text-decoration: none;
+  transition: gap .25s ease, color .25s ease;
+}
+
+.contactLink:hover { gap: 1.1rem; color: #1258e8; }
+.contactLink:focus-visible { outline: 2px solid #1258e8; outline-offset: 5px; }
+
+.compassFrame {
+  --bearing: 0deg;
+  position: absolute;
+  z-index: 3;
+  top: 54%;
+  left: 66.5%;
+  width: min(55vw, 90svh);
+  aspect-ratio: 1;
+  border: 1px solid rgba(31, 43, 57, .15);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotateZ(var(--bearing));
+  transform-style: preserve-3d;
+  transition: transform .18s ease-out, border-color .3s ease;
+  pointer-events: auto;
+}
+
+.compassFrame::before,
+.compassFrame::after {
+  position: absolute;
+  inset: 5%;
+  border: 1px solid rgba(31, 43, 57, .12);
+  border-radius: 50%;
+  content: "";
+}
+
+.compassFrame::after {
+  inset: 11%;
+  border-style: dashed;
+  border-color: rgba(31, 43, 57, .13);
+  transform: rotateZ(calc(var(--bearing) * -1.5));
+}
+
+.compassNorth,
+.compassEast,
+.compassSouth,
+.compassWest {
+  position: absolute;
+  z-index: 2;
+  color: rgba(35, 48, 64, .62);
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: .62rem;
+  letter-spacing: .12em;
+}
+
+.compassDegree {
+  position: absolute;
+  z-index: 2;
+  color: rgba(35, 48, 64, .42);
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: clamp(.48rem, .58vw, .62rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+
+.compassDegree[data-position="north"] { top: 8%; left: 50%; transform: translateX(-50%); }
+.compassDegree[data-position="north-east"] { top: 20%; right: 20%; }
+.compassDegree[data-position="east"] { top: 50%; right: 8%; transform: translateY(-50%); }
+.compassDegree[data-position="south-east"] { right: 20%; bottom: 20%; }
+.compassDegree[data-position="south"] { bottom: 8%; left: 50%; transform: translateX(-50%); }
+.compassDegree[data-position="south-west"] { bottom: 20%; left: 20%; }
+.compassDegree[data-position="west"] { top: 50%; left: 8%; transform: translateY(-50%); }
+.compassDegree[data-position="north-west"] { top: 20%; left: 20%; }
+
+.compassNorth { top: 1.5%; left: 50%; transform: translateX(-50%); }
+.compassEast { top: 50%; right: 1.5%; transform: translateY(-50%); }
+.compassSouth { bottom: 1.5%; left: 50%; transform: translateX(-50%); }
+.compassWest { top: 50%; left: 1.5%; transform: translateY(-50%); }
+
+.compassNeedle {
+  position: absolute;
+  top: 8%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 14%;
+  transform-origin: 50% 300%;
+  transform: rotate(var(--bearing));
+  background: linear-gradient(#f16b3f 0 42%, rgba(31,43,57,.24) 42% 100%);
+  transition: transform .22s ease-out;
+}
+
+.compassCenter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(31, 43, 57, .45);
+  border-radius: 50%;
+  background: #f16b3f;
+  box-shadow: 0 0 0 6px rgba(241, 107, 63, .12);
+  transform: translate(-50%, -50%);
 }
 
 .globe {
@@ -141,6 +252,12 @@
     width: 80%;
   }
 
+  .compassFrame {
+    top: 66%;
+    left: 61%;
+    width: min(78vw, 68svh);
+  }
+
   .title {
     font-size: clamp(3rem, 13vw, 5rem);
   }
@@ -164,4 +281,5 @@
   .section * {
     scroll-behavior: auto !important;
   }
+  .compassFrame, .compassNeedle, .contactLink { transition: none; }
 }

@@ -1,19 +1,14 @@
-import dynamic from "next/dynamic";
 import Navbar from "@/components/navbar";
 import VideoBackground from "@/components/VideoBackground";
 import HeroSection from "@/components/HeroSection";
 import LiquidPreloader from "@/components/LiquidPreloader";
 import Footer from "@/components/Footer";
 import ServicesSection from "@/components/ServicesSection";
+import ProcessSection from "@/components/ProcessSection";
 import BrandOrbitSection from "@/components/BrandOrbitSection";
 import ReachSection from "@/components/ReachSection";
 import AgencyAboutSection from "@/components/AgencyAboutSection";
 import { IntroSequenceProvider } from "@/components/IntroSequenceProvider";
-
-const ProjectSection = dynamic(
-  () => import("@/components/ProjectSection"),
-  { loading: () => null }
-);
 
 export default function Home() {
   return (
@@ -25,8 +20,8 @@ export default function Home() {
         <BrandOrbitSection />
         <AgencyAboutSection />
         <ReachSection />
-        <ProjectSection />
         <ServicesSection />
+        <ProcessSection />
         <Footer />
         <LiquidPreloader />
       </div>

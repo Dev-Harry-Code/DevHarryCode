@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   motion,
+  useInView,
   useMotionValueEvent,
   useScroll,
   useTransform,
@@ -10,6 +11,7 @@ import {
 import { useLenis } from "lenis/react";
 import type { MotionStyle, MotionValue } from "framer-motion";
 import type { CSSProperties, KeyboardEvent } from "react";
+import { SERVICE_ARTWORKS as ARTWORKS, SERVICE_ARTWORK_ORIGIN, type ServiceArtwork } from "@/lib/serviceArtwork";
 import { TransitionTextSwap } from "./TransitionMotion";
 import styles from "./ServicesSection.module.css";
 
@@ -19,13 +21,6 @@ type Service = {
   word: string;
   description: string;
   tags: readonly string[];
-};
-
-type Artwork = {
-  service: number;
-  title: string;
-  image: string;
-  imageAlt: string;
 };
 
 const SERVICES: readonly Service[] = [
@@ -66,19 +61,6 @@ const SERVICES: readonly Service[] = [
   },
 ];
 
-const ARTWORKS: readonly Artwork[] = [
-  { service: 0, title: "Website visual 01", image: "/images/works/creagen-hayes-p-1080.webp", imageAlt: "Temporary website service reference image" },
-  { service: 0, title: "Website visual 02", image: "/images/works/arcmail-p-1080.webp", imageAlt: "Temporary website service reference image" },
-  { service: 1, title: "Brand visual 01", image: "/images/works/outverge-p-1080.webp", imageAlt: "Temporary branding service reference image" },
-  { service: 1, title: "Brand visual 02", image: "/images/works/27569879_UN.webp", imageAlt: "Temporary brand collateral reference image" },
-  { service: 2, title: "App visual 01", image: "/images/27005176_Aerium.webp", imageAlt: "Temporary app design service reference image" },
-  { service: 2, title: "App visual 02", image: "/images/26427853_Omni.webp", imageAlt: "Temporary app design service reference image" },
-  { service: 3, title: "Social visual 01", image: "/images/26421725_NeuroNest.webp", imageAlt: "Temporary social media service reference image" },
-  { service: 3, title: "Social visual 02", image: "/images/27275535_Monolith.webp", imageAlt: "Temporary social media service reference image" },
-  { service: 4, title: "Graphic visual 01", image: "/images/25690037_Archivr.webp", imageAlt: "Temporary graphic design service reference image" },
-  { service: 4, title: "Graphic visual 02", image: "/images/27569879_UN.webp", imageAlt: "Temporary graphic design service reference image" },
-];
-
 const CARD_COUNT = ARTWORKS.length;
 const CARD_ANGLE_STEP = 360 / CARD_COUNT;
 const CARD_PERSPECTIVE = 2500;
@@ -92,6 +74,7 @@ let cardMetricsCache: { viewportWidth: number; metrics: CardMetrics } | undefine
 
 export default function ServicesSection() {
   const trackRef = useRef<HTMLElement>(null);
+  const isNearViewport = useInView(trackRef, { margin: "50% 0px" });
   const lenis = useLenis();
   const [activeArtworkIndex, setActiveArtworkIndex] = useState(0);
   const activeService = ARTWORKS[activeArtworkIndex].service;
@@ -153,12 +136,6 @@ export default function ServicesSection() {
     scrollToCard(Math.max(0, firstCard));
   }, [scrollToCard]);
 
-  const handleCardKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    scrollToCard(index);
-  };
-
   return (
     <section
       ref={trackRef}
@@ -181,15 +158,22 @@ export default function ServicesSection() {
           ))}
         </div>
 
-        <div className={styles.artworkStage}>
-          <motion.div className={styles.helix} style={{ y: rise, rotateY: turn }}>
+        <div className={styles.artworkStage} style={{ visibility: isNearViewport ? "visible" : "hidden" }}>
+          <motion.div
+            className={styles.helix}
+            style={{
+              y: rise,
+              rotateY: turn,
+              willChange: isNearViewport ? "transform" : "auto",
+            }}
+          >
             {ARTWORKS.map((artwork, index) => (
               <ArtworkCard
                 key={`${artwork.service}-${artwork.title}`}
                 artwork={artwork}
                 index={index}
                 progress={progress}
-                onKeyDown={(event) => handleCardKeyDown(event, index)}
+                onSelectCard={scrollToCard}
               />
             ))}
           </motion.div>
@@ -226,7 +210,6 @@ export default function ServicesSection() {
           <ul className={styles.tags}>
             {SERVICES[activeService].tags.map((tag) => <li key={tag}>{tag}</li>)}
           </ul>
-          <a className={styles.workLink} href="#projects">Explore concept builds <span aria-hidden="true">↗</span></a>
         </aside>
 
         <div className={styles.bottomHud} aria-hidden="true">
@@ -253,16 +236,16 @@ export default function ServicesSection() {
   );
 }
 
-function ArtworkCard({
+const ArtworkCard = memo(function ArtworkCard({
   artwork,
   index,
   progress,
-  onKeyDown,
+  onSelectCard,
 }: {
-  artwork: Artwork;
+  artwork: ServiceArtwork;
   index: number;
   progress: MotionValue<number>;
-  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  onSelectCard: (index: number) => void;
 }) {
   const focusDistance = useTransform(progress, (value) => {
     const viewport = windowHeight();
@@ -281,12 +264,11 @@ function ArtworkCard({
   const overlay = useTransform(shade, (value) => `rgba(4, 5, 4, ${value})`);
   const angle = index * CARD_ANGLE_STEP;
   const { cardWidth, verticalGap: gap, radius } = getCardMetrics();
-  const maxSurfaceAngle = (CARD_SURFACE_BOW_DEGREES * Math.PI) / 180;
-  const surfaceRadius = cardWidth / (2 * Math.sin(maxSurfaceAngle));
-  const sliceStep = cardWidth / CURVE_SEGMENTS;
-  const sliceWidth = sliceStep + 12;
-  const cardHeight = cardWidth / 1.25;
-  const imageUrl = `https://lainagency.com${artwork.image}`;
+  const handleKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    onSelectCard(index);
+  }, [index, onSelectCard]);
   const placementStyle = {
     "--card-width": `${cardWidth}px`,
     "--ring-y": `${index * gap}px`,
@@ -297,24 +279,33 @@ function ArtworkCard({
   const cardStyle = {
     "--shade": overlay,
   } as unknown as MotionStyle;
-  const imageSlices = Array.from({ length: CURVE_SEGMENTS }, (_, sliceIndex) => {
-    const horizontalPosition = (sliceIndex + 0.5) / CURVE_SEGMENTS - 0.5;
-    const sliceAngle = Math.asin(2 * horizontalPosition * Math.sin(maxSurfaceAngle));
-    const sliceDepth = -surfaceRadius * (1 - Math.cos(sliceAngle));
-    const sliceStyle = {
-      left: `${sliceIndex * sliceStep}px`,
-      width: `${sliceWidth}px`,
-      backgroundImage: `url("${imageUrl}")`,
-      backgroundSize: `${cardWidth}px ${cardHeight}px`,
-      backgroundPosition: `-${sliceIndex * sliceStep}px 0`,
-      "--slice-angle": `${(sliceAngle * 180) / Math.PI}deg`,
-      "--slice-depth": `${sliceDepth}px`,
-    } as CSSProperties;
+  const imageSlices = useMemo(() => {
+    const maxSurfaceAngle = (CARD_SURFACE_BOW_DEGREES * Math.PI) / 180;
+    const surfaceRadius = cardWidth / (2 * Math.sin(maxSurfaceAngle));
+    const sliceStep = cardWidth / CURVE_SEGMENTS;
+    const sliceWidth = sliceStep + 12;
+    const cardHeight = cardWidth / 1.25;
+    const imageUrl = `${SERVICE_ARTWORK_ORIGIN}${artwork.image}`;
 
-    return (
-      <span key={sliceIndex} className={styles.artworkImageSlice} style={sliceStyle} aria-hidden="true" />
-    );
-  });
+    return Array.from({ length: CURVE_SEGMENTS }, (_, sliceIndex) => {
+      const horizontalPosition = (sliceIndex + 0.5) / CURVE_SEGMENTS - 0.5;
+      const sliceAngle = Math.asin(2 * horizontalPosition * Math.sin(maxSurfaceAngle));
+      const sliceDepth = -surfaceRadius * (1 - Math.cos(sliceAngle));
+      const sliceStyle = {
+        left: `${sliceIndex * sliceStep}px`,
+        width: `${sliceWidth}px`,
+        backgroundImage: `url("${imageUrl}")`,
+        backgroundSize: `${cardWidth}px ${cardHeight}px`,
+        backgroundPosition: `-${sliceIndex * sliceStep}px 0`,
+        "--slice-angle": `${(sliceAngle * 180) / Math.PI}deg`,
+        "--slice-depth": `${sliceDepth}px`,
+      } as CSSProperties;
+
+      return (
+        <span key={sliceIndex} className={styles.artworkImageSlice} style={sliceStyle} aria-hidden="true" />
+      );
+    });
+  }, [artwork.image, cardWidth]);
 
   return (
     <motion.div className={styles.cardPlacement} style={placementStyle}>
@@ -323,7 +314,7 @@ function ArtworkCard({
         className={styles.artworkCard}
         style={cardStyle}
         aria-label={`Service ${String(artwork.service + 1).padStart(2, "0")}: ${artwork.title}`}
-        onKeyDown={onKeyDown}
+        onKeyDown={handleKeyDown}
       >
         <span className={styles.artworkImage} role="img" aria-label={artwork.imageAlt}>
           {imageSlices}
@@ -340,7 +331,7 @@ function ArtworkCard({
       </motion.button>
     </motion.div>
   );
-}
+});
 
 function windowHeight() {
   return typeof window === "undefined" ? 900 : window.innerHeight;

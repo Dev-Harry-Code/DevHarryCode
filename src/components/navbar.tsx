@@ -5,7 +5,6 @@ import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer
 import {
   ArrowUpRight,
   User,
-  FolderGit2,
   Layers3,
 } from "lucide-react";
 
@@ -14,11 +13,6 @@ import LiquidGlass from "@/components/LiquidGlass/LiquidGlass";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
 
 const navItems = [
-  {
-    label: "Projects",
-    href: "#projects",
-    icon: FolderGit2,
-  },
   {
     label: "Services",
     href: "#services",
@@ -38,7 +32,7 @@ export default function Navbar() {
   const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
 
   const [floating, setFloating] = useState(false);
-  const [active, setActive] = useState("#projects");
+  const [active, setActive] = useState("#services");
   const [navStage, setNavStage] = useState<"hidden" | "bubble" | "settled">("hidden");
   const [contentVisible, setContentVisible] = useState(false);
 
@@ -201,7 +195,7 @@ export default function Navbar() {
             {/* Logo */}
 
             <Link
-              href="#"
+              href="#hero"
               className={cn(
                 "font-nav text-lg md:text-xl font-semibold tracking-[-0.035em] text-white dark:text-white transition-all duration-300",
                 contentVisible || reducedMotion ? "opacity-100 blur-0" : "opacity-0 blur-[6px]"

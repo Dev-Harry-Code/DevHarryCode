@@ -4,14 +4,14 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import styles from "./AgencyAboutSection.module.css";
 
-const leadText = "We are more than just a design studio, we're your partners in digital transformation and innovation. We strip away the unnecessary spectacle to focus on rigorous, scalable design systems that serve a definitive purpose.";
+const leadText = "I’m Harshal Sharma, a developer who loves turning ambitious ideas into useful, thoughtful software. I build across full-stack web, AI, and interactive experiences, with a soft spot for the details that make technology feel human.";
 const leadWords = leadText.split(/\s+/);
 
 const capabilities = [
-  { value: "01", label: "One focused creative developer" },
-  { value: "3D", label: "Spatial, interactive experiences" },
-  { value: "AI", label: "Intelligent tools and interfaces" },
-  { value: "∞", label: "Curiosity from start to finish" },
+  { value: "WEB", label: "Full-stack products, built end to end" },
+  { value: "AI", label: "Useful, human-centered AI" },
+  { value: "3D", label: "Playful interactive experiences" },
+  { value: "WHY", label: "Curiosity before convention" },
 ];
 
 export default function AgencyAboutSection() {
@@ -89,17 +89,18 @@ export default function AgencyAboutSection() {
             aria-hidden="true"
           >
             <div className={styles.studioCard}>
-              <span className={styles.cardIndex}>DHC / FIELD NOTES 001</span>
-              <span className={styles.cardMark}>D<span>H</span></span>
+              <img className={styles.cardPortrait} src="/harshal-field-notes.png" alt="A hooded figure looking across a snowy mountain valley" />
+              <span className={styles.cardIndex}>HARSHAL SHARMA / FIELD NOTES 001</span>
+              <span className={styles.cardMark}>H<span>.</span></span>
               <span className={styles.cardRule} />
-              <span className={styles.cardMeta}>DESIGN · TECHNOLOGY · MOTION</span>
-              <span className={styles.cardCorner}>CREATIVE ENGINEERING<br />INDEPENDENT STUDIO</span>
+              <span className={styles.cardMeta}>CODE · CURIOSITY · CRAFT</span>
+              <span className={styles.cardCorner}>DEVELOPER<br />ALWAYS BUILDING</span>
             </div>
-            <p className={styles.artCaption}>A small studio for ambitious digital ideas.</p>
+            <p className={styles.artCaption}>“Make it useful. Make it feel alive.”</p>
           </motion.div>
 
           <div className={styles.leadWrap}>
-            <p className={styles.kicker}>DEVHARRYCODE / INDEPENDENT DIGITAL STUDIO</p>
+            <p className={styles.kicker}>HARSHAL SHARMA / DEVELOPER · AI · CREATIVE TECHNOLOGY</p>
             <h2 ref={leadRef} id="studio-about-title" className={styles.lead}>
               {leadWords.map((word, index) => (
                 <Fragment key={`${word}-${index}`}>
@@ -117,7 +118,7 @@ export default function AgencyAboutSection() {
               ))}
             </h2>
             <a className={styles.moreLink} href="#reach">
-              <span>More about the studio</span><span aria-hidden="true">↗</span>
+              <span>Explore what I’m building</span><span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
@@ -130,15 +131,15 @@ export default function AgencyAboutSection() {
         </div>
         <div className={styles.detailsBody}>
           <p className={styles.detailCopy}>
-            A focused creative developer building websites, brands, and interactive experiences for people around the world.
+            I’m drawn to ambitious product ideas, expressive interfaces, AI tools, and the engineering that makes them work in the real world.
           </p>
           <p className={styles.detailCopyMuted}>
-            Every project is shaped from the first idea to the final detail, with design and engineering working at one table.
+            I like moving between design and code: shaping the experience, building the system, then polishing the small moments people remember.
           </p>
         </div>
         <div className={styles.capabilities}>
           {capabilities.map((item) => (
-            <article className={styles.capability} key={item.value}>
+            <article className={styles.capability} key={item.value} tabIndex={0}>
               <span className={styles.capabilityValue}>{item.value}</span>
               <span className={styles.capabilityLabel}>{item.label}</span>
             </article>
@@ -178,11 +179,6 @@ function RevealWord({
     ["#a5a8ae", "#555a62", "#111317"]
   );
   const wordDrift = useTransform(progress, [wordStart, wordStart + 0.025], [-8, 0]);
-  const ghostTrail = useTransform(
-    progress,
-    [wordStart, wordStart + 0.018, wordStart + 0.04],
-    ["-5px 2px 12px rgba(34, 48, 66, .22)", "-2px 0 8px rgba(34, 48, 66, .12)", "0 0 0 rgba(34, 48, 66, 0)"]
-  );
   const isFirstLine = line === 0;
 
   return (
@@ -194,7 +190,7 @@ function RevealWord({
         x: reducedMotion || isFirstLine ? 0 : wordDrift,
         opacity: reducedMotion || isFirstLine ? 1 : lineOpacity,
         color: reducedMotion || isFirstLine ? "#111317" : color,
-        textShadow: reducedMotion || isFirstLine ? "none" : ghostTrail,
+        willChange: reducedMotion || isFirstLine ? "auto" : "transform, opacity",
       }}
     >
       {word}

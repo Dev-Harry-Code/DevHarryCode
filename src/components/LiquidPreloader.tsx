@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Mesh, Program, Renderer, Transform, Triangle } from "ogl";
-import { pexelsPhotoIds } from "@/lib/globe-data";
+import { BRAND_ORBIT_READY_EVENT, BRAND_ORBIT_REEL_SRC, BRAND_ORBIT_SOURCES, PRELOAD_BRAND_ORBIT_EVENT } from "@/lib/brandOrbitManifest";
+import { SERVICE_ARTWORKS, SERVICE_ARTWORK_ORIGIN } from "@/lib/serviceArtwork";
 
-const PRELOAD_IMAGE_COUNT = 20;
 const MIN_LOAD_MS = 1050;
-const MAX_WAIT_MS = 2800;
-const SPILL_DURATION_MS = 940;
+const MAX_WAIT_MS = 6500;
+const SPILL_DURATION_MS = 1180;
+const FULL_PROGRESS_HOLD_MS = 300;
+const WORDMARK_ASSET = "/assets/brand-orbit/devharrycode.glb";
 
 export default function LiquidPreloader() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,14 +43,17 @@ export default function LiquidPreloader() {
     };
   }, [dismissed]);
 
-  // Real background asset preloading (Three.js globe chunk + fonts + initial Pexels card textures)
+  // Warm section artwork and wait for the panel wall's first rendered frame.
   useEffect(() => {
     if (dismissed || window.scrollY > 300) return;
 
-    const isMobile =
-      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
-    const widthParam = isMobile ? 300 : 400;
-    const totalTasks = PRELOAD_IMAGE_COUNT + 2; // +1 dynamic globe chunk, +1 fonts
+    const serviceImageUrls = [...new Set(
+      SERVICE_ARTWORKS.map((artwork) => `${SERVICE_ARTWORK_ORIGIN}${artwork.image}`),
+    )];
+    const shouldWarmBrandOrbit =
+      window.matchMedia("(min-width: 900px)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const totalTasks = BRAND_ORBIT_SOURCES.length + serviceImageUrls.length + 4 + Number(shouldWarmBrandOrbit);
     let completedTasks = 0;
     let finished = false;
     const startTime = performance.now();
@@ -76,8 +81,26 @@ export default function LiquidPreloader() {
       }, remaining);
     };
 
-    // 1. Pre-warm dynamic ProjectSphereCanvas + Three.js chunk
-    import("@/components/ProjectSphereCanvas")
+    const onBrandOrbitReady = () => bumpProgress();
+    if (shouldWarmBrandOrbit) {
+      window.addEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady, { once: true });
+      window.dispatchEvent(new Event(PRELOAD_BRAND_ORBIT_EVENT));
+    }
+
+    // Pre-warm the same scene chunk used by the panel wall and start the GLTF loader cache.
+    import("@/components/BrandOrbitCanvas")
+      .then(({ preloadBrandOrbitModel }) => {
+        preloadBrandOrbitModel();
+        bumpProgress();
+      })
+      .catch(() => bumpProgress());
+
+    // Fetch the GLB while the scene chunk is loading so parsing can start from the cache later.
+    fetch(WORDMARK_ASSET, { cache: "force-cache" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not preload the brand wordmark model");
+        return response.arrayBuffer();
+      })
       .then(() => bumpProgress())
       .catch(() => bumpProgress());
 
@@ -88,30 +111,52 @@ export default function LiquidPreloader() {
       bumpProgress();
     }
 
-    // 3. Pre-cache initial globe card photos into browser memory
+    // Decode every unique panel image before the section is reached.
     const images: HTMLImageElement[] = [];
-    for (let i = 0; i < PRELOAD_IMAGE_COUNT; i += 1) {
-      const id = pexelsPhotoIds[i];
+    const preloadImage = (src: string) => {
       const img = new Image();
-      img.crossOrigin = "anonymous";
       img.decoding = "async";
-      img.onload = bumpProgress;
+      img.onload = () => {
+        const decoded = typeof img.decode === "function" ? img.decode().catch(() => undefined) : Promise.resolve();
+        void decoded.then(bumpProgress);
+      };
       img.onerror = bumpProgress;
-      img.src = `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${widthParam}`;
+      img.src = src;
       images.push(img);
-    }
+    };
+
+    // The 100 3D panels reuse these ten source images.
+    BRAND_ORBIT_SOURCES.forEach((source) => preloadImage(source.src));
+    // The Helix cards reuse one asset for two cards, so fetch each URL once.
+    serviceImageUrls.forEach(preloadImage);
+
+    // Resolve the motion reel's metadata up front without waiting for the full video download.
+    const reel = document.createElement("video");
+    reel.preload = "metadata";
+    reel.muted = true;
+    reel.onloadedmetadata = bumpProgress;
+    reel.onerror = bumpProgress;
+    reel.src = BRAND_ORBIT_REEL_SRC;
+    reel.load();
 
     // Safety ceiling so slow or offline networks never block entry
     const maxTimer = window.setTimeout(() => {
-      markComplete();
+      // A missing image/video/3D-ready event must never strand the loader below 100%.
+      progressTargetRef.current = 1;
+      readyToSpillRef.current = true;
     }, MAX_WAIT_MS);
 
     return () => {
       window.clearTimeout(maxTimer);
+      window.removeEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady);
       images.forEach((img) => {
         img.onload = null;
         img.onerror = null;
       });
+      reel.onloadedmetadata = null;
+      reel.onerror = null;
+      reel.removeAttribute("src");
+      reel.load();
     };
   }, [dismissed]);
 
@@ -132,14 +177,25 @@ export default function LiquidPreloader() {
       if (!host || motionQuery.matches) {
         let rafId = 0;
         const start = performance.now();
+        let fullProgressAt = 0;
         const step = () => {
           const elapsed = performance.now() - start;
-          const pct = Math.min(100, Math.round(Math.max(progressTargetRef.current * 100, (elapsed / MIN_LOAD_MS) * 100)));
+          if (elapsed >= MAX_WAIT_MS) {
+            progressTargetRef.current = 1;
+            readyToSpillRef.current = true;
+          }
+          const pct = readyToSpillRef.current
+            ? 100
+            : Math.min(99, Math.round(Math.max(progressTargetRef.current * 100, (elapsed / MIN_LOAD_MS) * 100)));
           setDisplayPercent(pct);
           if (readyToSpillRef.current && pct >= 100) {
-            triggerConsent();
-            window.setTimeout(() => setDismissed(true), 220);
-            return;
+            if (fullProgressAt === 0) {
+              fullProgressAt = performance.now() + FULL_PROGRESS_HOLD_MS;
+            } else if (performance.now() >= fullProgressAt) {
+              triggerConsent();
+              setDismissed(true);
+              return;
+            }
           }
           rafId = requestAnimationFrame(step);
         };
@@ -198,9 +254,21 @@ export default function LiquidPreloader() {
 
         varying vec2 vUv;
 
-        float smin(float a, float b, float k) {
-          float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-          return mix(b, a, h) - k * h * (1.0 - h);
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 345.45));
+          p += dot(p, p + 34.345);
+          return fract(p.x * p.y);
+        }
+
+        float noise21(vec2 p) {
+          vec2 cell = floor(p);
+          vec2 local = fract(p);
+          local = local * local * (3.0 - 2.0 * local);
+          float a = hash21(cell);
+          float b = hash21(cell + vec2(1.0, 0.0));
+          float c = hash21(cell + vec2(0.0, 1.0));
+          float d = hash21(cell + vec2(1.0, 1.0));
+          return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
         }
 
         void main() {
@@ -208,81 +276,66 @@ export default function LiquidPreloader() {
           vec2 st = (uv - 0.5) * vec2(uAspect, 1.0);
           vec2 ptr = (uPointer - 0.5) * vec2(uAspect, 1.0);
 
-          // Pointer disturbance on the surface
+          // A restrained pointer wake, kept local to the water surface.
           float ptrDist = length(st - ptr);
-          float ptrWave = sin(ptrDist * 14.0 - uTime * 5.0) * exp(-ptrDist * 3.2) * 0.014;
+          float ptrWave = sin(ptrDist * 17.0 - uTime * 3.2) * exp(-ptrDist * 4.0) * 0.005;
 
-          // Stage 1: Rising floor pool + coalescing SDF droplets
+          // The waterline rises as loading advances, then swells into one connected sheet.
           float surge = smoothstep(0.0, 0.38, uSpill);
-          float baseFloor = mix(-0.06, 0.56, smoothstep(0.0, 1.0, uProgress));
-          float floorY = mix(baseFloor, 1.28, surge);
-
-          float wave =
-            sin(uv.x * 6.5 + uTime * 2.4) * 0.024 +
-            cos(uv.x * 12.5 - uTime * 1.8) * 0.012 +
-            sin(uv.x * 3.2 - uTime * 1.1) * 0.015 +
+          float baseFront = mix(-0.08, 0.56, smoothstep(0.0, 1.0, uProgress));
+          float front = mix(baseFront, 1.27, surge);
+          float surfaceGrain = noise21(vec2(uv.x * 5.8 + uTime * 0.22, uTime * 0.075));
+          float surfaceWave =
+            (surfaceGrain - 0.5) * 0.046 +
+            sin(uv.x * 2.7 - uTime * 0.38) * 0.008 +
             ptrWave;
+          float dPool = uv.y - (front + surfaceWave);
+          float dSurface = dPool;
 
-          float dPool = uv.y - (floorY + wave);
-
-          // 4 liquid drops falling/merging into the floor
-          float t1 = fract(uTime * 0.42);
-          float t2 = fract(uTime * 0.34 + 0.37);
-          float t3 = fract(uTime * 0.49 + 0.71);
-
-          vec2 c1 = vec2(sin(uTime * 0.8) * 0.24 * uAspect, mix(0.95, floorY - 0.08, t1 * t1));
-          vec2 c2 = vec2(cos(uTime * 0.65 + 1.4) * 0.32 * uAspect, mix(0.98, floorY - 0.08, t2 * t2));
-          vec2 c3 = vec2(sin(uTime * 0.9 - 2.1) * 0.14 * uAspect, mix(0.92, floorY - 0.08, t3 * t3));
-          vec2 c4 = vec2(ptr.x * 0.45, floorY + 0.04 + sin(uTime * 2.2) * 0.04);
-
-          float dropFade = 1.0 - smoothstep(0.0, 0.25, uSpill);
-          float d1 = length(vec2(st.x - c1.x, uv.y - c1.y)) - (0.045 * dropFade);
-          float d2 = length(vec2(st.x - c2.x, uv.y - c2.y)) - (0.038 * dropFade);
-          float d3 = length(vec2(st.x - c3.x, uv.y - c3.y)) - (0.032 * dropFade);
-          float d4 = length(vec2(st.x - c4.x, uv.y - c4.y)) - (0.052 * dropFade);
-
-          float dDrops = min(min(d1, d2), min(d3, d4));
-          float dSurface = smin(dPool, dDrops, 0.11);
-
-          // Stage 2: Floor-clearing water spill wave (drains top -> bottom)
+          // The filled sheet peels away from the top and pours down off-screen.
           float drain = smoothstep(0.36, 1.0, uSpill);
+          float drainGrain = noise21(vec2(uv.x * 5.0 - uTime * 0.18, uTime * 0.06));
           float drainWave =
-            sin(uv.x * 5.2 + 0.9 + uTime * 3.0) * 0.11 +
-            cos(uv.x * 10.4 - uTime * 2.3) * 0.055 +
-            sin(uv.x * 2.4 + uv.y * 3.5) * 0.065;
+            (drainGrain - 0.5) * 0.054 +
+            sin(uv.x * 2.4 + uTime * 0.26) * 0.009;
           float drainFront = mix(1.26, -0.26, drain) + drainWave * (1.0 - smoothstep(0.86, 1.0, drain));
 
-          // Combine rising mask with receding spill drain mask
-          float liquidMask = smoothstep(0.012, -0.012, dSurface);
-          float drainMask = uSpill > 0.36 ? smoothstep(drainFront + 0.018, drainFront - 0.018, uv.y) : 1.0;
+          // Ordered smoothstep edges keep the meniscus stable across WebGL drivers.
+          float liquidMask = 1.0 - smoothstep(-0.012, 0.012, dSurface);
+          float drainMask = uSpill > 0.36
+            ? 1.0 - smoothstep(drainFront - 0.018, drainFront + 0.018, uv.y)
+            : 1.0;
 
-          // Surface meniscus highlight on rising pool and receding spill front
-          float poolRim = smoothstep(0.032, 0.0, abs(dSurface)) * (1.0 - smoothstep(0.15, 0.38, uSpill));
+          // Thin meniscus and a second soft reflection make the sheet read as liquid glass.
+          float poolRim = (1.0 - smoothstep(0.0, 0.026, abs(dSurface))) * (1.0 - smoothstep(0.15, 0.38, uSpill));
+          float innerReflection = (1.0 - smoothstep(0.012, 0.07, abs(dSurface))) * (1.0 - smoothstep(0.2, 0.42, uSpill));
           float spillRim = uSpill > 0.34
-            ? smoothstep(0.055, 0.0, abs(uv.y - drainFront)) * (1.0 - smoothstep(0.88, 1.0, drain))
+            ? (1.0 - smoothstep(0.0, 0.032, abs(uv.y - drainFront))) * (1.0 - smoothstep(0.88, 1.0, drain))
             : 0.0;
 
-          // Subtle internal caustic sheen inside the liquid
+          // Slow caustic bands move through the body, not along with the silhouette.
           float caustic =
-            sin(st.x * 9.0 + uTime * 1.9 + sin(uv.y * 7.0 - uTime)) *
-            cos(uv.y * 8.0 - uTime * 1.4) * 0.5 + 0.5;
+            sin(st.x * 6.4 + sin(uv.y * 7.2 - uTime * 0.48)) *
+            cos(uv.y * 8.0 + st.x * 1.3 + uTime * 0.38) * 0.5 + 0.5;
 
-          vec3 voidBg = vec3(0.012, 0.014, 0.022);
-          vec3 liquidDeep = vec3(0.028, 0.052, 0.095);
-          vec3 liquidMid = vec3(0.06, 0.14, 0.24);
-          vec3 cyanRim = vec3(0.42, 0.91, 0.98);
-          vec3 violetRim = vec3(0.66, 0.55, 0.98);
+          vec3 voidBg = vec3(0.008, 0.011, 0.018);
+          vec3 liquidDeep = vec3(0.018, 0.038, 0.072);
+          vec3 liquidMid = vec3(0.045, 0.115, 0.19);
+          vec3 cyanRim = vec3(0.34, 0.82, 0.94);
+          vec3 violetRim = vec3(0.52, 0.48, 0.82);
 
-          vec3 liquidColor = mix(liquidDeep, liquidMid, caustic * 0.65 + (1.0 - uv.y) * 0.35);
-          liquidColor += cyanRim * (poolRim * 0.85 + spillRim * 1.15);
-          liquidColor += violetRim * (poolRim * 0.32 + spillRim * 0.38) * (0.5 + 0.5 * sin(uv.x * 6.0));
-          liquidColor += vec3(0.95) * (spillRim * spillRim * 0.45);
+          float depth = clamp(front - uv.y, 0.0, 1.0);
+          vec3 liquidColor = mix(liquidDeep, liquidMid, caustic * 0.5 + depth * 0.34);
+          liquidColor += vec3(0.04, 0.12, 0.16) * caustic * (1.0 - smoothstep(0.15, 0.9, depth));
+          liquidColor += cyanRim * (poolRim * 0.78 + spillRim * 0.86);
+          liquidColor += violetRim * (poolRim * 0.22 + spillRim * 0.2);
+          liquidColor += vec3(0.88, 0.96, 1.0) * (innerReflection * 0.24 + spillRim * spillRim * 0.28);
 
           // Before spill finishes, screen stays solid (void above pool, liquid inside pool)
           vec3 preSpillColor = mix(voidBg, liquidColor, liquidMask);
 
           // Once draining starts (uSpill > 0.36), background clears to transparent where water drained
-          float outAlpha = uSpill > 0.36 ? clamp(drainMask + spillRim * 0.65, 0.0, 1.0) : 1.0;
+          float outAlpha = uSpill > 0.36 ? clamp(drainMask + spillRim * 0.48, 0.0, 1.0) : 1.0;
           vec3 outColor = uSpill > 0.36 ? liquidColor : preSpillColor;
 
           gl_FragColor = vec4(outColor, outAlpha);
@@ -324,11 +377,19 @@ export default function LiquidPreloader() {
     const startTime = performance.now();
     let smoothProgress = 0;
     let spillStart = 0;
+    let spillBegan = false;
+    let spillFinished = false;
     let lastShownPct = -1;
 
     const tick = (now: number) => {
       const elapsedSec = (now - startTime) * 0.001;
       const dt = 0.016;
+
+      // Keep the shader path self-contained too, in case browser timers are throttled.
+      if (elapsedSec * 1000 >= MAX_WAIT_MS) {
+        progressTargetRef.current = 1;
+        readyToSpillRef.current = true;
+      }
 
       // Smoothly chase real preload target
       const minRamp = Math.min(0.96, (now - startTime) / MIN_LOAD_MS);
@@ -352,19 +413,22 @@ export default function LiquidPreloader() {
       let uSpill = 0;
       if (readyToSpillRef.current && smoothProgress >= 0.995) {
         if (spillStart === 0) {
-          spillStart = now;
-          setIsSpilling(true);
+          // Keep the complete percentage visible for a beat before the wipe starts.
+          spillStart = now + FULL_PROGRESS_HOLD_MS;
         }
-        const rawSpill = Math.min(1, (now - spillStart) / SPILL_DURATION_MS);
-        uSpill = rawSpill;
+        if (now >= spillStart) {
+          if (!spillBegan) {
+            spillBegan = true;
+            setIsSpilling(true);
+          }
+          const rawSpill = Math.min(1, (now - spillStart) / SPILL_DURATION_MS);
+          uSpill = rawSpill * rawSpill * (3.0 - 2.0 * rawSpill);
 
-        // Once surge wave covers viewport (~36%), start hero intro & video behind the spill
-        if (rawSpill >= 0.36) {
-          triggerConsent();
-        }
-        if (rawSpill >= 1) {
-          setDismissed(true);
-          return;
+          // Once surge wave covers viewport (~36%), start hero intro & video behind the spill
+          if (uSpill >= 0.36) {
+            triggerConsent();
+          }
+          spillFinished = rawSpill >= 1;
         }
       }
 
@@ -374,6 +438,11 @@ export default function LiquidPreloader() {
       program.uniforms.uPointer.value = currPtr;
 
       renderer?.render({ scene, camera });
+      if (spillFinished) {
+        // Render the fully drained frame once before removing the transparent canvas.
+        window.setTimeout(() => setDismissed(true), 48);
+        return;
+      }
       rafId = requestAnimationFrame(tick);
     };
 
