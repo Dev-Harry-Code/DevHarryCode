@@ -10,21 +10,12 @@ export default function LenisProvider({ children }: { children: ReactNode }) {
       options={{
         autoRaf: true,
         anchors: { offset: -90 },
-        lerp: 0.18,
+        // Lower interpolation gives wheel input a longer, steadier glide.
+        lerp: 0.075,
         smoothWheel: true,
-        virtualScroll: (data) => {
-          if (
-            typeof WheelEvent !== "undefined" &&
-            data.event instanceof WheelEvent &&
-            (data.event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL || Math.abs(data.deltaY) >= 80)
-          ) {
-            // Discrete mouse-wheel notches arrive much larger than trackpad deltas.
-            data.deltaX *= 0.4;
-            data.deltaY *= 0.4;
-          }
-          return true;
-        },
-        wheelMultiplier: 1,
+        // Keep the works gallery on the same measured wheel pace as the rest
+        // of the page; a section-only multiplier made the glide feel abrupt.
+        wheelMultiplier: 1.05,
         syncTouch: false,
       }}
     >

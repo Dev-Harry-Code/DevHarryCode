@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        protocol: "https",
+        hostname: "lain-agency-clone-nine.vercel.app",
+        pathname: "/images/works/**",
+      },
     ],
   },
 };

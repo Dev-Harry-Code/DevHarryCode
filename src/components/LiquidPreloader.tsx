@@ -5,8 +5,8 @@ import { Camera, Mesh, Program, Renderer, Transform, Triangle } from "ogl";
 import { BRAND_ORBIT_READY_EVENT, BRAND_ORBIT_REEL_SRC, BRAND_ORBIT_SOURCES, PRELOAD_BRAND_ORBIT_EVENT } from "@/lib/brandOrbitManifest";
 import { SERVICE_ARTWORKS, SERVICE_ARTWORK_ORIGIN } from "@/lib/serviceArtwork";
 
-const MIN_LOAD_MS = 1050;
-const MAX_WAIT_MS = 6500;
+const MIN_LOAD_MS = 1400;
+const SCENE_READY_TIMEOUT_MS = 15000;
 const SPILL_DURATION_MS = 1180;
 const FULL_PROGRESS_HOLD_MS = 300;
 const WORDMARK_ASSET = "/assets/brand-orbit/devharrycode.glb";
@@ -53,21 +53,31 @@ export default function LiquidPreloader() {
     const shouldWarmBrandOrbit =
       window.matchMedia("(min-width: 900px)").matches &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const totalTasks = BRAND_ORBIT_SOURCES.length + serviceImageUrls.length + 4 + Number(shouldWarmBrandOrbit);
+    const tasks: Promise<void>[] = [];
     let completedTasks = 0;
     let finished = false;
     const startTime = performance.now();
+    let sceneTimeout = 0;
+    let minLoadTimeout = 0;
+    let resolveSceneReady: (() => void) | null = null;
 
     const bumpProgress = () => {
       if (finished) return;
       completedTasks += 1;
-      const ratio = Math.min(0.98, completedTasks / totalTasks);
+      const ratio = Math.min(0.98, completedTasks / Math.max(tasks.length, 1));
       if (ratio > progressTargetRef.current) {
         progressTargetRef.current = ratio;
       }
-      if (completedTasks >= totalTasks) {
+      if (completedTasks >= tasks.length) {
         markComplete();
       }
+    };
+
+    const track = (task: Promise<unknown>) => {
+      const settled = task.catch(() => undefined).then(() => {
+        bumpProgress();
+      });
+      tasks.push(settled);
     };
 
     const markComplete = () => {
@@ -76,87 +86,117 @@ export default function LiquidPreloader() {
       progressTargetRef.current = 1;
       const elapsed = performance.now() - startTime;
       const remaining = Math.max(0, MIN_LOAD_MS - elapsed);
-      window.setTimeout(() => {
+      minLoadTimeout = window.setTimeout(() => {
         readyToSpillRef.current = true;
       }, remaining);
     };
 
-    const onBrandOrbitReady = () => bumpProgress();
+    const onBrandOrbitReady = () => {
+      window.clearTimeout(sceneTimeout);
+      resolveSceneReady?.();
+    };
     if (shouldWarmBrandOrbit) {
       window.addEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady, { once: true });
+      track(new Promise<void>((resolve) => {
+        resolveSceneReady = resolve;
+        sceneTimeout = window.setTimeout(resolve, SCENE_READY_TIMEOUT_MS);
+      }));
       window.dispatchEvent(new Event(PRELOAD_BRAND_ORBIT_EVENT));
     }
 
     // Pre-warm the same scene chunk used by the panel wall and start the GLTF loader cache.
-    import("@/components/BrandOrbitCanvas")
+    track(import("@/components/BrandOrbitCanvas")
       .then(({ preloadBrandOrbitModel }) => {
         preloadBrandOrbitModel();
-        bumpProgress();
-      })
-      .catch(() => bumpProgress());
+      }));
 
     // Fetch the GLB while the scene chunk is loading so parsing can start from the cache later.
-    fetch(WORDMARK_ASSET, { cache: "force-cache" })
+    track(fetch(WORDMARK_ASSET, { cache: "force-cache" })
       .then((response) => {
         if (!response.ok) throw new Error("Could not preload the brand wordmark model");
         return response.arrayBuffer();
-      })
-      .then(() => bumpProgress())
-      .catch(() => bumpProgress());
+      }));
 
-    // 2. Wait for web fonts
+    // Wait for fonts, then decode every image already present in the page as well
+    // as the images used by the below-the-fold galleries.
     if (document.fonts?.ready) {
-      document.fonts.ready.then(() => bumpProgress()).catch(() => bumpProgress());
+      track(document.fonts.ready.then(() => undefined));
     } else {
       bumpProgress();
     }
 
-    // Decode every unique panel image before the section is reached.
-    const images: HTMLImageElement[] = [];
-    const preloadImage = (src: string) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
-        const decoded = typeof img.decode === "function" ? img.decode().catch(() => undefined) : Promise.resolve();
-        void decoded.then(bumpProgress);
-      };
-      img.onerror = bumpProgress;
-      img.src = src;
-      images.push(img);
+    const imageSources = new Set<string>();
+    const addImageSource = (src: string | null | undefined) => {
+      if (!src || src.startsWith("data:") || src.startsWith("blob:")) return;
+      imageSources.add(new URL(src, window.location.href).href);
     };
 
-    // The 100 3D panels reuse these ten source images.
-    BRAND_ORBIT_SOURCES.forEach((source) => preloadImage(source.src));
-    // The Helix cards reuse one asset for two cards, so fetch each URL once.
-    serviceImageUrls.forEach(preloadImage);
+    document.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
+      addImageSource(image.currentSrc || image.getAttribute("src"));
+    });
+    BRAND_ORBIT_SOURCES.forEach((source) => addImageSource(source.src));
+    serviceImageUrls.forEach(addImageSource);
 
-    // Resolve the motion reel's metadata up front without waiting for the full video download.
-    const reel = document.createElement("video");
-    reel.preload = "metadata";
-    reel.muted = true;
-    reel.onloadedmetadata = bumpProgress;
-    reel.onerror = bumpProgress;
-    reel.src = BRAND_ORBIT_REEL_SRC;
-    reel.load();
+    // Decode one copy of each image. This includes lazy gallery images so they
+    // are ready before the overlay lets the visitor scroll into those sections.
+    const images: HTMLImageElement[] = [];
+    imageSources.forEach((src) => {
+      const img = new Image();
+      img.decoding = "async";
+      let resolveImage: () => void = () => {};
+      const loaded = new Promise<void>((resolve) => {
+        resolveImage = resolve;
+        img.onload = () => {
+          if (typeof img.decode === "function") void img.decode().catch(() => undefined).then(resolve);
+          else resolve();
+        };
+        img.onerror = () => resolve();
+      });
+      img.src = src;
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === "function") void img.decode().catch(() => undefined).then(resolveImage);
+        else resolveImage();
+      }
+      images.push(img);
+      track(loaded);
+    });
 
-    // Safety ceiling so slow or offline networks never block entry
-    const maxTimer = window.setTimeout(() => {
-      // A missing image/video/3D-ready event must never strand the loader below 100%.
-      progressTargetRef.current = 1;
-      readyToSpillRef.current = true;
-    }, MAX_WAIT_MS);
+    // Wait until each video can render its first frame, rather than only its
+    // metadata. Full video files continue streaming normally after the reveal.
+    const videoSources = new Set<string>([BRAND_ORBIT_REEL_SRC]);
+    document.querySelectorAll<HTMLVideoElement>("video[src]").forEach((video) => {
+      const src = video.currentSrc || video.getAttribute("src");
+      if (src) videoSources.add(new URL(src, window.location.href).href);
+    });
+    const videos: HTMLVideoElement[] = [];
+    videoSources.forEach((src) => {
+      const video = document.createElement("video");
+      video.preload = "auto";
+      video.muted = true;
+      const loaded = new Promise<void>((resolve) => {
+        video.onloadeddata = () => resolve();
+        video.onerror = () => resolve();
+      });
+      video.src = src;
+      video.load();
+      videos.push(video);
+      track(loaded);
+    });
 
     return () => {
-      window.clearTimeout(maxTimer);
+      window.clearTimeout(sceneTimeout);
+      window.clearTimeout(minLoadTimeout);
       window.removeEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady);
       images.forEach((img) => {
         img.onload = null;
         img.onerror = null;
       });
-      reel.onloadedmetadata = null;
-      reel.onerror = null;
-      reel.removeAttribute("src");
-      reel.load();
+      videos.forEach((video) => {
+        video.onloadeddata = null;
+        video.onerror = null;
+        video.removeAttribute("src");
+        video.load();
+      });
     };
   }, [dismissed]);
 
@@ -180,13 +220,9 @@ export default function LiquidPreloader() {
         let fullProgressAt = 0;
         const step = () => {
           const elapsed = performance.now() - start;
-          if (elapsed >= MAX_WAIT_MS) {
-            progressTargetRef.current = 1;
-            readyToSpillRef.current = true;
-          }
           const pct = readyToSpillRef.current
             ? 100
-            : Math.min(99, Math.round(Math.max(progressTargetRef.current * 100, (elapsed / MIN_LOAD_MS) * 100)));
+            : Math.min(99, Math.round(progressTargetRef.current * 100));
           setDisplayPercent(pct);
           if (readyToSpillRef.current && pct >= 100) {
             if (fullProgressAt === 0) {
@@ -385,17 +421,10 @@ export default function LiquidPreloader() {
       const elapsedSec = (now - startTime) * 0.001;
       const dt = 0.016;
 
-      // Keep the shader path self-contained too, in case browser timers are throttled.
-      if (elapsedSec * 1000 >= MAX_WAIT_MS) {
-        progressTargetRef.current = 1;
-        readyToSpillRef.current = true;
-      }
-
       // Smoothly chase real preload target
-      const minRamp = Math.min(0.96, (now - startTime) / MIN_LOAD_MS);
       const target = readyToSpillRef.current
         ? 1
-        : Math.max(progressTargetRef.current, minRamp * 0.85);
+        : progressTargetRef.current;
       smoothProgress += (target - smoothProgress) * (readyToSpillRef.current ? 0.16 : 0.09);
       if (readyToSpillRef.current && smoothProgress > 0.992) {
         smoothProgress = 1;
