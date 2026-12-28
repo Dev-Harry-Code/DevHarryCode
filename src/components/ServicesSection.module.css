@@ -151,6 +151,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+  background: url("/assets/matrix/matrix-01.jpg") center / cover;
   perspective: 1050px;
   perspective-origin: 50% 50%;
   transform-style: preserve-3d;

@@ -2,6 +2,7 @@
 import React, { useRef, useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
+import { handleImageError } from '@/lib/mediaFallback';
 import { StaggerReveal } from '@/components/TransitionMotion';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -454,6 +455,7 @@ const ProjectCard: React.FC<CardProps> = ({ project, index, reducedMotion, onSel
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 66vw, 900px"
           className="w-full h-full object-cover object-center opacity-40 saturate-[.78] group-hover:opacity-60 group-hover:scale-[1.04] transition-all duration-700 ease-out"
+          onError={handleImageError}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#05070b] via-[#05070b]/65 to-transparent" />
       </div>
@@ -561,7 +563,7 @@ const Modal: React.FC<ModalProps> = ({ project, onClose }) => {
         className="relative z-10 max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-[#080b10] shadow-[0_30px_120px_rgba(0,0,0,.7)]"
       >
         <div className="relative h-48 w-full overflow-hidden">
-          <Image src={project.imageUrl} alt={project.title} fill sizes="(max-width: 768px) 100vw, 672px" className="object-cover" />
+          <Image src={project.imageUrl} alt={project.title} fill sizes="(max-width: 768px) 100vw, 672px" className="object-cover" onError={handleImageError} />
           <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/50 to-transparent" />
           
           <button

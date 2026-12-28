@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { handleImageError } from "@/lib/mediaFallback";
 import styles from "./InfiniteProfileCarousel.module.css";
 
 const images = [
@@ -59,7 +60,7 @@ export default function InfiniteProfileCarousel() {
               aria-label={`Bring ${image.alt} to the front`}
               style={{ "--card-angle": `${image.index * STEP}deg`, "--float-duration": `${floatDurations[image.index]}s`, "--float-delay": `${floatDelays[image.index]}s`, "--float-distance": `${3 + (image.index % 3)}px` } as CSSProperties}
             >
-              <img src={image.src} alt={image.alt} draggable={false} />
+              <img src={image.src} alt={image.alt} draggable={false} loading="lazy" onError={handleImageError} />
               <span className={styles.scanline} aria-hidden="true" />
             </button>
           ))}

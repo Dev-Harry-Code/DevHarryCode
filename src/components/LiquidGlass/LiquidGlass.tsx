@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { handleImageError } from "@/lib/mediaFallback";
 
 /** A decorative shader layer. The library can only sample children of its own
  * root, so the dark canvas is a local scene, not a capture of the page behind it. */
@@ -71,7 +72,7 @@ export function GlassSurface({ radius = 24, imageUrl }: { radius?: number; image
       {imageUrl && (
         // The image is a sibling of the glass so the library can sample it.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} crossOrigin="anonymous" alt="" className="absolute inset-0 z-0 h-full w-full object-cover opacity-0" />
+        <img src={imageUrl} crossOrigin="anonymous" alt="" className="absolute inset-0 z-0 h-full w-full object-cover opacity-0" onError={handleImageError} />
       )}
       {/* A CSS opacity cap also protects contrast if WebGL ignores shader alpha. */}
       <div ref={glassRef} className="absolute inset-0 z-10 isolate opacity-60" />
