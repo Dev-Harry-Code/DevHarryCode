@@ -8,9 +8,7 @@ const BUDGETS = ["< $5k", "$5k – $10k", "$10k – $20k", "$20k +"];
 const TIMELINES = ["ASAP", "1 – 3 months", "3 – 6 months", "Flexible"];
 const STARTING_POINTS = ["From scratch", "Improve what exists", "Plan is ready"];
 const CONTACT_EMAIL = "dev.harshalsharma@gmail.com";
-// Web3Forms access keys are public form identifiers, not secret API keys.
-const WEB3FORMS_ACCESS_KEY = "93dcffe3-52ec-469c-84a4-5bd4ab208575";
-const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+const BASIN_ENDPOINT = "https://usebasin.com/f/7b43fba44576";
 const MAX_TOTAL_FILE_SIZE = 10 * 1024 * 1024;
 
 type Notice = {
@@ -18,10 +16,10 @@ type Notice = {
   tone: "idle" | "success" | "error";
 };
 
-type Web3FormsResponse = {
+type BasinResponse = {
   success?: boolean | string;
   message?: string;
-  body?: { message?: string };
+  error?: string;
 };
 
 function Field({ n, label, children }: { n: string; label: string; children: ReactNode }) {
@@ -115,11 +113,10 @@ export default function BriefSec() {
       return;
     }
 
-    // Rebuild the file entries from the selected list so drag-and-drop files
-    // are included too. The browser supplies the multipart boundary.
-    data.delete("attachment");
-    selectedFiles.forEach((file) => data.append("attachment", file, file.name));
-    data.set("access_key", WEB3FORMS_ACCESS_KEY);
+    // Basin requires attachments[] for multiple files. Rebuild the entries
+    // from the selected list so drag-and-drop files are included too.
+    data.delete("attachments[]");
+    selectedFiles.forEach((file) => data.append("attachments[]", file, file.name));
     data.set("subject", `New portfolio brief from ${name}`);
     data.set("email", email);
     data.set("message", message);
@@ -132,19 +129,18 @@ export default function BriefSec() {
     setNotice({ text: "Sending your brief…", tone: "idle" });
 
     try {
-      const response = await fetch(WEB3FORMS_ENDPOINT, {
+      const response = await fetch(BASIN_ENDPOINT, {
         method: "POST",
+        headers: { Accept: "application/json" },
         body: data,
       });
-      const result = await response.json().catch(() => null) as Web3FormsResponse | null;
-      const accepted = response.ok && (
-        result?.success === true || result?.success === "true"
-      );
+      const result = await response.json().catch(() => null) as BasinResponse | null;
+      const rejected = result?.success === false || result?.success === "false";
 
-      if (!accepted) {
+      if (!response.ok || !result || rejected) {
         throw new Error(
-          result?.message || result?.body?.message ||
-          `Web3Forms could not accept the brief (${response.status}).`
+          result?.message || result?.error ||
+          `Basin could not accept the brief (${response.status}).`
         );
       }
 
@@ -187,13 +183,13 @@ export default function BriefSec() {
         <div className="cxb_body">
           <form
             className="cxb_form"
-            action={WEB3FORMS_ENDPOINT}
+            action={BASIN_ENDPOINT}
             method="POST"
+            acceptCharset="UTF-8"
             encType="multipart/form-data"
             onSubmit={onSubmit}
             aria-busy={submitting}
           >
-            <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} readOnly />
             <input type="hidden" name="subject" defaultValue="New portfolio project brief" />
 
             <Field n="01" label="Your name"><input className="cxb_input" type="text" name="name" placeholder="Jane Doe" autoComplete="name" maxLength={120} required /></Field>
@@ -242,7 +238,7 @@ export default function BriefSec() {
                   className="cxb_file"
                   ref={fileRef}
                   type="file"
-                  name="attachment"
+                  name="attachments[]"
                   multiple
                   accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.doc,.docx,.ppt,.pptx,.key,.fig,.zip,.txt"
                   onChange={(event) => addFiles(Array.from(event.target.files || []))}
@@ -259,7 +255,6 @@ export default function BriefSec() {
                 {notice.tone === "error" && <> <a href={`mailto:${CONTACT_EMAIL}`}>Email us directly</a></>}
               </p>
             </div>
-            <input type="text" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" className="cxb_trap" />
           </form>
 
           <div className="cxb_side">
