@@ -51,7 +51,7 @@ const montserratFont = Montserrat({
 });
 
 const siteUrl = "https://devharrycode.vercel.app";
-const siteTitle = "DevHarryCode | Harshal Sharma — Creative Developer";
+const siteTitle = "DevHarryCode | Harshal Sharma";
 const siteDescription =
   "Harshal Sharma (DevHarryCode) is a creative developer and full-stack engineer building immersive interfaces, AI-powered experiences, and scalable web applications.";
 const openGraphImageAlt = "DevHarryCode — Harshal Sharma, Creative Engineer";
