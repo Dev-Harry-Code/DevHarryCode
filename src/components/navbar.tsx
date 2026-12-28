@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import {
@@ -209,20 +208,15 @@ export default function Navbar() {
 
             <Link
               href="#hero"
-              aria-label="DevHarryCode home"
               className={cn(
-                "relative flex h-10 w-10 shrink-0 items-center justify-center transition-all duration-300 md:h-11 md:w-11",
+                "font-nav text-lg md:text-xl font-semibold tracking-[-0.035em] text-white dark:text-white transition-all duration-300",
                 contentVisible || reducedMotion ? "opacity-100 blur-0" : "opacity-0 blur-[6px]"
               )}
             >
-              <Image
-                src="/media/robe-logo.png"
-                alt="Robe logo"
-                width={44}
-                height={44}
-                className="h-full w-full object-contain"
-                priority
-              />
+              DevHarryCode
+              <span className="text-cyan-300">
+                .
+              </span>
             </Link>
 
 

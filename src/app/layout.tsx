@@ -97,13 +97,6 @@ export const metadata: Metadata = {
       "Creative engineering, immersive interfaces, and intelligent digital experiences by Harshal Sharma.",
     images: ["/opengraph-image"],
   },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
-    ],
-    apple: "/apple-icon.svg",
-  },
   category: "technology",
   manifest: "/site.webmanifest",
 };
