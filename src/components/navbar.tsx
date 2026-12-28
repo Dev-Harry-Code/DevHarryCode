@@ -220,7 +220,7 @@ export default function Navbar() {
                 alt="Robe logo"
                 width={44}
                 height={44}
-                className="h-full w-full rounded-full object-cover"
+                className="h-full w-full object-contain"
                 priority
               />
             </Link>
