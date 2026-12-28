@@ -50,16 +50,47 @@ const montserratFont = Montserrat({
   display: "swap",
 });
 
+const siteUrl = "https://devharrycode.vercel.app";
+const siteTitle = "DevHarryCode | Harshal Sharma — Creative Developer";
+const siteDescription =
+  "Harshal Sharma (DevHarryCode) is a creative developer and full-stack engineer building immersive interfaces, AI-powered experiences, and scalable web applications.";
+const openGraphImageAlt = "DevHarryCode — Harshal Sharma, Creative Engineer";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: siteUrl,
+      name: "DevHarryCode",
+      description: siteDescription,
+      publisher: { "@id": `${siteUrl}/#person` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${siteUrl}/#person`,
+      name: "Harshal Sharma",
+      url: siteUrl,
+      jobTitle: "Creative Developer & Full-Stack Engineer",
+      description: siteDescription,
+      sameAs: [
+        "https://github.com/Dev-Harry-Code",
+        "https://linkedin.com/in/devharry",
+      ],
+    },
+  ],
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://devharrycode.vercel.app"),
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "DevHarryCode",
+    default: siteTitle,
     template: "%s | DevHarryCode",
   },
-  description:
-    "DevHarryCode is the creative engineering portfolio of Harshal Sharma — building immersive interfaces, intelligent systems, and expressive web experiences.",
+  description: siteDescription,
   applicationName: "DevHarryCode",
-  authors: [{ name: "Harshal Sharma", url: "https://devharrycode.vercel.app" }],
+  authors: [{ name: "Harshal Sharma", url: siteUrl }],
   creator: "Harshal Sharma",
   publisher: "Harshal Sharma",
   keywords: [
@@ -69,40 +100,39 @@ export const metadata: Metadata = {
     "creative developer",
     "frontend developer",
     "full-stack developer",
+    "Next.js developer",
+    "React developer",
+    "AI developer",
+    "web design portfolio",
     "immersive web experiences",
   ],
   alternates: {
-    canonical: "https://devharrycode.vercel.app",
+    canonical: siteUrl,
   },
   openGraph: {
     type: "website",
-    url: "https://devharrycode.vercel.app",
+    url: siteUrl,
     siteName: "DevHarryCode",
-    title: "DevHarryCode",
-    description:
-      "Creative engineering, immersive interfaces, and intelligent digital experiences by Harshal Sharma.",
+    title: siteTitle,
+    description: siteDescription,
     images: [
       {
-        url: "/opengraph-image",
+        url: "/media/opengraph.png",
         width: 1200,
         height: 630,
-        alt: "DevHarryCode",
+        alt: openGraphImageAlt,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "DevHarryCode",
-    description:
-      "Creative engineering, immersive interfaces, and intelligent digital experiences by Harshal Sharma.",
-    images: ["/opengraph-image"],
+    title: siteTitle,
+    description: siteDescription,
+    images: [{ url: "/media/opengraph.png", alt: openGraphImageAlt }],
   },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
-    ],
-    apple: "/apple-icon.svg",
+  robots: {
+    index: true,
+    follow: true,
   },
   category: "technology",
   manifest: "/site.webmanifest",
@@ -116,6 +146,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       
       <body className="min-h-full flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
         <DeviceGate>
           <LenisProvider>{children}</LenisProvider>
         </DeviceGate>
