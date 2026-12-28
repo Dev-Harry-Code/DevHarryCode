@@ -7,11 +7,10 @@ const NEEDS = ["Website", "Branding", "App Design", "Social Media", "Graphic Des
 const BUDGETS = ["< $5k", "$5k – $10k", "$10k – $20k", "$20k +"];
 const TIMELINES = ["ASAP", "1 – 3 months", "3 – 6 months", "Flexible"];
 const STARTING_POINTS = ["From scratch", "Improve what exists", "Plan is ready"];
-// FormSubmit delivers the brief as a table-formatted email. The recipient
-// confirms this address once after the first submission; no API keys are needed.
+// FormSubmit documents native multipart POSTs for file attachments. The browser
+// sets the multipart boundary; no JavaScript fetch or manual Content-Type is used.
 const CONTACT_EMAIL = "dev.harshalsharma@gmail.com";
 const FORM_ACTION = `https://formsubmit.co/${CONTACT_EMAIL}`;
-const AJAX_ACTION = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
 const DEFAULT_REDIRECT = "https://devharrycode.vercel.app/?brief=sent#contact";
 const DEFAULT_PAGE_URL = "https://devharrycode.vercel.app/";
 const MAX_TOTAL_FILE_SIZE = 10 * 1024 * 1024;
@@ -19,12 +18,6 @@ const MAX_TOTAL_FILE_SIZE = 10 * 1024 * 1024;
 type Notice = {
   text: string;
   tone: "idle" | "success" | "error";
-};
-
-type FormSubmitResponse = {
-  success?: boolean | string;
-  ok?: boolean | string;
-  message?: string;
 };
 
 function Field({ n, label, children }: { n: string; label: string; children: ReactNode }) {
@@ -65,6 +58,7 @@ export default function BriefSec() {
   const replyToRef = useRef<HTMLInputElement | null>(null);
   const subjectRef = useRef<HTMLInputElement | null>(null);
   const timestampRef = useRef<HTMLInputElement | null>(null);
+  const nativeWatchdogRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (nextRef.current) {
@@ -77,16 +71,18 @@ export default function BriefSec() {
       timestampRef.current.value = Date.now().toString();
     }
 
-    // A normal FormSubmit post returns here when JavaScript is unavailable or
-    // when a brief includes attachments. Defer the state update for React's
-    // effect rules and to let the redirect finish settling.
+    let successTimeout: number | undefined;
     const params = new URLSearchParams(window.location.search);
     if (params.get("brief") === "sent") {
-      const timeout = window.setTimeout(() => {
+      successTimeout = window.setTimeout(() => {
         setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
       }, 0);
-      return () => window.clearTimeout(timeout);
     }
+
+    return () => {
+      if (successTimeout) window.clearTimeout(successTimeout);
+      if (nativeWatchdogRef.current) window.clearTimeout(nativeWatchdogRef.current);
+    };
   }, []);
 
   const pick = (list: string[], set: (v: string[]) => void, multi: boolean) => (v: string) =>
@@ -123,9 +119,16 @@ export default function BriefSec() {
     updateFiles(nextFiles);
   };
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submitting) return;
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (submitting) {
+      event.preventDefault();
+      return;
+    }
+
+    if (nativeWatchdogRef.current) {
+      window.clearTimeout(nativeWatchdogRef.current);
+      nativeWatchdogRef.current = null;
+    }
 
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -134,6 +137,7 @@ export default function BriefSec() {
     const message = String(data.get("message") || "").trim();
 
     if (!name || !email || !message) {
+      event.preventDefault();
       setNotice({ text: "Please fill in your name, email and a short brief.", tone: "error" });
       return;
     }
@@ -142,6 +146,7 @@ export default function BriefSec() {
     const selectedFiles = inputFiles.length > 0 ? inputFiles : files;
     const totalFileSize = selectedFiles.reduce((total, file) => total + file.size, 0);
     if (totalFileSize > MAX_TOTAL_FILE_SIZE) {
+      event.preventDefault();
       setNotice({ text: "Attachments must be 10 MB or less in total.", tone: "error" });
       return;
     }
@@ -153,87 +158,24 @@ export default function BriefSec() {
     if (urlRef.current) urlRef.current.value = pageUrl;
     if (replyToRef.current) replyToRef.current.value = email;
     if (subjectRef.current) subjectRef.current.value = subject;
-
-    data.set("name", name);
-    data.set("email", email);
-    data.set("message", message);
-    data.set("needs", needs.join(", ") || "Not specified");
-    data.set("budget", budget[0] || "Not specified");
-    data.set("timeline", timeline[0] || "Not specified");
-    data.set("startingPoint", startingPoint[0] || "Not specified");
-    data.set("_replyto", email);
-    data.set("_subject", subject);
-    data.set("_next", redirect);
-    data.set("_url", pageUrl);
+    syncFileInput(selectedFiles);
 
     setSubmitting(true);
-    setNotice({ text: "Sending your brief…", tone: "idle" });
+    setNotice({ text: "Opening the secure form…", tone: "idle" });
 
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 30000);
-
-    try {
-      // Always use fetch for JavaScript submissions. In particular, do not
-      // start a native post for attachments: if that navigation is blocked,
-      // the form would be left with no success or error state.
-      data.delete("attachments");
-      selectedFiles.forEach((file) => data.append("attachments", file, file.name));
-      const hasAttachments = selectedFiles.length > 0;
-      const payload: Record<string, string> = {};
-
-      if (!hasAttachments) {
-        data.forEach((value, key) => {
-          if (typeof value === "string") payload[key] = value;
+    // Do not prevent the default submission. FormSubmit's standard multipart
+    // POST is the supported flow for both text and file attachments.
+    const originalUrl = window.location.href;
+    nativeWatchdogRef.current = window.setTimeout(() => {
+      nativeWatchdogRef.current = null;
+      setSubmitting(false);
+      if (window.location.href === originalUrl) {
+        setNotice({
+          text: "The secure form could not be opened. Please try again or email us directly.",
+          tone: "error",
         });
       }
-
-      const response = await fetch(AJAX_ACTION, {
-        method: "POST",
-        headers: hasAttachments
-          ? { Accept: "application/json" }
-          : { "Content-Type": "application/json", Accept: "application/json" },
-        // The browser must set the multipart boundary for attachments.
-        body: hasAttachments ? data : JSON.stringify(payload),
-        signal: controller.signal,
-      });
-
-      const result = await response.json().catch(() => null) as FormSubmitResponse | null;
-      if (!result) {
-        throw new Error(response.ok
-          ? "The form service returned an unreadable response."
-          : `The form service returned an error (${response.status}).`);
-      }
-
-      const accepted = response.ok && (
-        result.success === true || result.success === "true" ||
-        result.ok === true || result.ok === "true"
-      );
-      if (!accepted) {
-        throw new Error(result.message || `The form service did not accept the brief (${response.status}).`);
-      }
-
-      form.reset();
-      if (timestampRef.current) timestampRef.current.value = Date.now().toString();
-      setFiles([]);
-      setNeeds([]);
-      setBudget([]);
-      setTimeline([]);
-      setStartingPoint([]);
-      setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
-    } catch (error) {
-      const isNetworkError = error instanceof TypeError;
-      const message = controller.signal.aborted
-        ? "The request timed out. Please try again or email us directly."
-        : isNetworkError
-          ? "We couldn’t send your brief. Check your connection and try again or email us directly."
-          : error instanceof Error
-            ? `We couldn’t send your brief: ${error.message}`
-            : "We couldn’t send your brief just now. Please try again or email us directly.";
-      setNotice({ text: message, tone: "error" });
-    } finally {
-      window.clearTimeout(timeout);
-      setSubmitting(false);
-    }
+    }, 10000);
   };
 
   return (
@@ -257,6 +199,7 @@ export default function BriefSec() {
             className="cxb_form"
             action={FORM_ACTION}
             method="POST"
+            target="_top"
             encType="multipart/form-data"
             onSubmit={onSubmit}
             aria-busy={submitting}
@@ -325,7 +268,7 @@ export default function BriefSec() {
             </Field>
 
             <div className="cxb_foot">
-              <button type="submit" className="bracket-btn is-dark cxb_send" disabled={submitting}>{submitting ? "Sending…" : "Send Brief"}</button>
+              <button type="submit" className="bracket-btn is-dark cxb_send" disabled={submitting}>{submitting ? "Opening…" : "Send Brief"}</button>
               <a className="bracket-btn is-dark cxb_direct" href="#channels">Reach us directly</a>
               <p className={`mono cxb_note${notice.tone === "error" ? " is-error" : ""}${notice.tone === "success" ? " is-success" : ""}`} role="status" aria-live="polite">
                 {notice.text}
