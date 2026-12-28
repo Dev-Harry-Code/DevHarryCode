@@ -1,23 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 
 const NEEDS = ["Website", "Branding", "App Design", "Social Media", "Graphic Design"];
 const BUDGETS = ["< $5k", "$5k – $10k", "$10k – $20k", "$20k +"];
 const TIMELINES = ["ASAP", "1 – 3 months", "3 – 6 months", "Flexible"];
 const STARTING_POINTS = ["From scratch", "Improve what exists", "Plan is ready"];
-// FormSubmit documents native multipart POSTs for file attachments. The browser
-// sets the multipart boundary; no JavaScript fetch or manual Content-Type is used.
 const CONTACT_EMAIL = "dev.harshalsharma@gmail.com";
-const FORM_ACTION = `https://formsubmit.co/${CONTACT_EMAIL}`;
-const DEFAULT_REDIRECT = "https://devharrycode.vercel.app/?brief=sent#contact";
-const DEFAULT_PAGE_URL = "https://devharrycode.vercel.app/";
+// Web3Forms access keys are public form identifiers, not secret API keys.
+const WEB3FORMS_ACCESS_KEY = "93dcffe3-52ec-469c-84a4-5bd4ab208575";
+const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
 const MAX_TOTAL_FILE_SIZE = 10 * 1024 * 1024;
 
 type Notice = {
   text: string;
   tone: "idle" | "success" | "error";
+};
+
+type Web3FormsResponse = {
+  success?: boolean | string;
+  message?: string;
+  body?: { message?: string };
 };
 
 function Field({ n, label, children }: { n: string; label: string; children: ReactNode }) {
@@ -53,37 +57,6 @@ export default function BriefSec() {
   const [notice, setNotice] = useState<Notice>({ text: "", tone: "idle" });
   const [submitting, setSubmitting] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const nextRef = useRef<HTMLInputElement | null>(null);
-  const urlRef = useRef<HTMLInputElement | null>(null);
-  const replyToRef = useRef<HTMLInputElement | null>(null);
-  const subjectRef = useRef<HTMLInputElement | null>(null);
-  const timestampRef = useRef<HTMLInputElement | null>(null);
-  const nativeWatchdogRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (nextRef.current) {
-      nextRef.current.value = `${window.location.origin}/?brief=sent#contact`;
-    }
-    if (urlRef.current) {
-      urlRef.current.value = `${window.location.origin}/`;
-    }
-    if (timestampRef.current) {
-      timestampRef.current.value = Date.now().toString();
-    }
-
-    let successTimeout: number | undefined;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("brief") === "sent") {
-      successTimeout = window.setTimeout(() => {
-        setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
-      }, 0);
-    }
-
-    return () => {
-      if (successTimeout) window.clearTimeout(successTimeout);
-      if (nativeWatchdogRef.current) window.clearTimeout(nativeWatchdogRef.current);
-    };
-  }, []);
 
   const pick = (list: string[], set: (v: string[]) => void, multi: boolean) => (v: string) =>
     set(multi ? list.includes(v) ? list.filter((x) => x !== v) : [...list, v] : list[0] === v ? [] : [v]);
@@ -119,16 +92,9 @@ export default function BriefSec() {
     updateFiles(nextFiles);
   };
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (submitting) {
-      event.preventDefault();
-      return;
-    }
-
-    if (nativeWatchdogRef.current) {
-      window.clearTimeout(nativeWatchdogRef.current);
-      nativeWatchdogRef.current = null;
-    }
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
 
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -137,7 +103,6 @@ export default function BriefSec() {
     const message = String(data.get("message") || "").trim();
 
     if (!name || !email || !message) {
-      event.preventDefault();
       setNotice({ text: "Please fill in your name, email and a short brief.", tone: "error" });
       return;
     }
@@ -146,36 +111,61 @@ export default function BriefSec() {
     const selectedFiles = inputFiles.length > 0 ? inputFiles : files;
     const totalFileSize = selectedFiles.reduce((total, file) => total + file.size, 0);
     if (totalFileSize > MAX_TOTAL_FILE_SIZE) {
-      event.preventDefault();
       setNotice({ text: "Attachments must be 10 MB or less in total.", tone: "error" });
       return;
     }
 
-    const subject = `New portfolio brief from ${name}`;
-    const redirect = `${window.location.origin}/?brief=sent#contact`;
-    const pageUrl = `${window.location.origin}/`;
-    if (nextRef.current) nextRef.current.value = redirect;
-    if (urlRef.current) urlRef.current.value = pageUrl;
-    if (replyToRef.current) replyToRef.current.value = email;
-    if (subjectRef.current) subjectRef.current.value = subject;
-    syncFileInput(selectedFiles);
+    // Rebuild the file entries from the selected list so drag-and-drop files
+    // are included too. The browser supplies the multipart boundary.
+    data.delete("attachment");
+    selectedFiles.forEach((file) => data.append("attachment", file, file.name));
+    data.set("access_key", WEB3FORMS_ACCESS_KEY);
+    data.set("subject", `New portfolio brief from ${name}`);
+    data.set("email", email);
+    data.set("message", message);
+    data.set("needs", needs.join(", ") || "Not specified");
+    data.set("budget", budget[0] || "Not specified");
+    data.set("timeline", timeline[0] || "Not specified");
+    data.set("startingPoint", startingPoint[0] || "Not specified");
 
     setSubmitting(true);
-    setNotice({ text: "Opening the secure form…", tone: "idle" });
+    setNotice({ text: "Sending your brief…", tone: "idle" });
 
-    // Do not prevent the default submission. FormSubmit's standard multipart
-    // POST is the supported flow for both text and file attachments.
-    const originalUrl = window.location.href;
-    nativeWatchdogRef.current = window.setTimeout(() => {
-      nativeWatchdogRef.current = null;
-      setSubmitting(false);
-      if (window.location.href === originalUrl) {
-        setNotice({
-          text: "The secure form could not be opened. Please try again or email us directly.",
-          tone: "error",
-        });
+    try {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
+        method: "POST",
+        body: data,
+      });
+      const result = await response.json().catch(() => null) as Web3FormsResponse | null;
+      const accepted = response.ok && (
+        result?.success === true || result?.success === "true"
+      );
+
+      if (!accepted) {
+        throw new Error(
+          result?.message || result?.body?.message ||
+          `Web3Forms could not accept the brief (${response.status}).`
+        );
       }
-    }, 10000);
+
+      form.reset();
+      syncFileInput([]);
+      setFiles([]);
+      setNeeds([]);
+      setBudget([]);
+      setTimeline([]);
+      setStartingPoint([]);
+      setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
+    } catch (error) {
+      const message = error instanceof TypeError
+        ? "We couldn’t send your brief. Check your connection and try again or email us directly."
+        : error instanceof Error
+          ? `We couldn’t send your brief: ${error.message}`
+          : "We couldn’t send your brief just now. Please try again or email us directly.";
+      setNotice({ text: message, tone: "error" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -197,20 +187,14 @@ export default function BriefSec() {
         <div className="cxb_body">
           <form
             className="cxb_form"
-            action={FORM_ACTION}
+            action={WEB3FORMS_ENDPOINT}
             method="POST"
-            target="_top"
             encType="multipart/form-data"
             onSubmit={onSubmit}
             aria-busy={submitting}
           >
-            <input type="hidden" name="_template" defaultValue="table" />
-            <input type="hidden" name="_subject" ref={subjectRef} defaultValue="New portfolio project brief" />
-            <input type="hidden" name="_replyto" ref={replyToRef} defaultValue="" />
-            <input type="hidden" name="_next" ref={nextRef} defaultValue={DEFAULT_REDIRECT} />
-            <input type="hidden" name="_url" ref={urlRef} defaultValue={DEFAULT_PAGE_URL} />
-            <input type="hidden" name="_captcha" defaultValue="false" />
-            <input type="hidden" name="_ts" ref={timestampRef} defaultValue="" />
+            <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} readOnly />
+            <input type="hidden" name="subject" defaultValue="New portfolio project brief" />
 
             <Field n="01" label="Your name"><input className="cxb_input" type="text" name="name" placeholder="Jane Doe" autoComplete="name" maxLength={120} required /></Field>
             <Field n="02" label="Company"><input className="cxb_input" type="text" name="company" placeholder="Company or project" autoComplete="organization" maxLength={160} /></Field>
@@ -258,7 +242,7 @@ export default function BriefSec() {
                   className="cxb_file"
                   ref={fileRef}
                   type="file"
-                  name="attachments"
+                  name="attachment"
                   multiple
                   accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.doc,.docx,.ppt,.pptx,.key,.fig,.zip,.txt"
                   onChange={(event) => addFiles(Array.from(event.target.files || []))}
@@ -268,14 +252,14 @@ export default function BriefSec() {
             </Field>
 
             <div className="cxb_foot">
-              <button type="submit" className="bracket-btn is-dark cxb_send" disabled={submitting}>{submitting ? "Opening…" : "Send Brief"}</button>
+              <button type="submit" className="bracket-btn is-dark cxb_send" disabled={submitting}>{submitting ? "Sending…" : "Send Brief"}</button>
               <a className="bracket-btn is-dark cxb_direct" href="#channels">Reach us directly</a>
               <p className={`mono cxb_note${notice.tone === "error" ? " is-error" : ""}${notice.tone === "success" ? " is-success" : ""}`} role="status" aria-live="polite">
                 {notice.text}
                 {notice.tone === "error" && <> <a href={`mailto:${CONTACT_EMAIL}`}>Email us directly</a></>}
               </p>
             </div>
-            <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="cxb_trap" />
+            <input type="text" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" className="cxb_trap" />
           </form>
 
           <div className="cxb_side">
