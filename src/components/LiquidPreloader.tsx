@@ -6,6 +6,7 @@ import { BRAND_ORBIT_READY_EVENT, BRAND_ORBIT_REEL_SRC, BRAND_ORBIT_SOURCES, PRE
 import { SERVICE_ARTWORKS, SERVICE_ARTWORK_ORIGIN } from "@/lib/serviceArtwork";
 
 const MIN_LOAD_MS = 1400;
+const MAX_WAIT_MS = 6500;
 const SCENE_READY_TIMEOUT_MS = 15000;
 const SPILL_DURATION_MS = 1180;
 const FULL_PROGRESS_HOLD_MS = 300;
@@ -59,6 +60,7 @@ export default function LiquidPreloader() {
     const startTime = performance.now();
     let sceneTimeout = 0;
     let minLoadTimeout = 0;
+    let maxWaitTimeout = 0;
     let resolveSceneReady: (() => void) | null = null;
 
     const bumpProgress = () => {
@@ -183,9 +185,15 @@ export default function LiquidPreloader() {
       track(loaded);
     });
 
+    // Slow or blocked external media must never hold the preloader open indefinitely.
+    maxWaitTimeout = window.setTimeout(() => {
+      markComplete();
+    }, MAX_WAIT_MS);
+
     return () => {
       window.clearTimeout(sceneTimeout);
       window.clearTimeout(minLoadTimeout);
+      window.clearTimeout(maxWaitTimeout);
       window.removeEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady);
       images.forEach((img) => {
         img.onload = null;
@@ -220,6 +228,10 @@ export default function LiquidPreloader() {
         let fullProgressAt = 0;
         const step = () => {
           const elapsed = performance.now() - start;
+          if (elapsed >= MAX_WAIT_MS && !readyToSpillRef.current) {
+            progressTargetRef.current = 1;
+            readyToSpillRef.current = true;
+          }
           const pct = readyToSpillRef.current
             ? 100
             : Math.min(99, Math.round(progressTargetRef.current * 100));
@@ -420,6 +432,12 @@ export default function LiquidPreloader() {
     const tick = (now: number) => {
       const elapsedSec = (now - startTime) * 0.001;
       const dt = 0.016;
+
+      // Keep the shader path self-contained if browser timers are throttled.
+      if (elapsedSec * 1000 >= MAX_WAIT_MS && !readyToSpillRef.current) {
+        progressTargetRef.current = 1;
+        readyToSpillRef.current = true;
+      }
 
       // Smoothly chase real preload target
       const target = readyToSpillRef.current
