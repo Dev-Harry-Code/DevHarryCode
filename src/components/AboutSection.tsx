@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MapPin, Mail, Volume2, VolumeX, Copy, Check, X, Minus, Plus, Command } from 'lucide-react';
 import { FaGithub, FaLinkedin } from 'react-icons/fa6';
 
+import { GlassSurface } from '@/components/LiquidGlass/LiquidGlass';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -40,9 +41,8 @@ function TermLink({ href, children }: { href: string; children: React.ReactNode 
   return (
     <a
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-emerald-400 underline decoration-emerald-700 underline-offset-2 hover:text-emerald-300 break-all sm:break-normal"
+      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="text-cyan-300 underline decoration-cyan-700 underline-offset-2 hover:text-cyan-200 break-all sm:break-normal"
     >
       {children}
     </a>
@@ -53,7 +53,21 @@ function SectionBody({ children }: { children: React.ReactNode }) {
   return <div className="mt-1.5 text-xs sm:text-sm leading-relaxed text-zinc-300">{children}</div>;
 }
 
-export default function AboutSection(): React.ReactElement {
+export function TerminalBackdrop() {
+  return (
+    <div className="starfield" aria-hidden="true">
+      <div className="stars stars-1" />
+      <div className="stars stars-2" />
+      <span className="shooting-star shooting-star--one" />
+      <span className="shooting-star shooting-star--two" />
+      <span className="shooting-star shooting-star--three" />
+      <span className="shooting-star shooting-star--four" />
+      <div className="starfield-fade" />
+    </div>
+  );
+}
+
+export default function AboutSection({ anchor = true, showBackdrop = true }: { anchor?: boolean; showBackdrop?: boolean }): React.ReactElement {
   const sectionRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -97,7 +111,7 @@ export default function AboutSection(): React.ReactElement {
             <Badge
               key={skill}
               variant="outline"
-              className="rounded border-zinc-700 bg-zinc-900/90 font-mono text-[11px] sm:text-xs font-normal text-emerald-300 px-2 py-0.5"
+              className="rounded border-zinc-700 bg-zinc-900/90 font-mono text-[11px] sm:text-xs font-normal text-cyan-200 px-2 py-0.5"
             >
               {skill}
             </Badge>
@@ -111,7 +125,7 @@ export default function AboutSection(): React.ReactElement {
         <div className="space-y-2.5">
           <div>
             <div className="font-semibold text-zinc-100 text-xs sm:text-sm">President - IT COMMITTEE</div>
-            <div className="text-[11px] sm:text-xs text-emerald-400">Delhi Public School Jodhpur | Jul 2025 – Jan 2026</div>
+            <div className="text-[11px] sm:text-xs text-cyan-300">Delhi Public School Jodhpur | Jul 2025 – Jan 2026</div>
             <ul className="mt-1 list-disc pl-4 text-[11px] sm:text-xs space-y-0.5 text-zinc-400">
               <li>Led technical initiatives and digital event coordination</li>
               <li>Organized and managed IT-related activities and competitions</li>
@@ -131,7 +145,7 @@ export default function AboutSection(): React.ReactElement {
         <div className="space-y-2">
           <div>
             <div className="font-semibold text-zinc-100 text-xs sm:text-sm">JIET Group of Institutions, Jodhpur</div>
-            <div className="text-[11px] sm:text-xs text-emerald-400">B.Tech - Computer Science (AI & ML) | Aug 2026 – Jul 2030</div>
+            <div className="text-[11px] sm:text-xs text-cyan-300">B.Tech - Computer Science (AI & ML) | Aug 2026 – Jul 2030</div>
           </div>
           <div>
             <div className="font-semibold text-zinc-100 text-xs sm:text-sm">Delhi Public School, Jodhpur</div>
@@ -148,8 +162,9 @@ export default function AboutSection(): React.ReactElement {
       title: 'Featured Projects',
       body: (
         <div className="space-y-1">
-          <p>Nothing pinned here yet — the good stuff lives on GitHub.</p>
-          <TermLink href={GITHUB_URL}>View all projects on GitHub →</TermLink>
+          <p>Explore the latest selected works, including open-source builds and project concepts.</p>
+          <div><TermLink href="#selected-works">View selected works →</TermLink></div>
+          <div><TermLink href={GITHUB_URL}>Visit my GitHub profile →</TermLink></div>
         </div>
       ),
     },
@@ -184,7 +199,7 @@ export default function AboutSection(): React.ReactElement {
               title="Copy email"
               className="text-zinc-500 hover:text-zinc-300 p-0.5"
             >
-              {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+              {copied ? <Check size={12} className="text-cyan-300" /> : <Copy size={12} />}
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -193,6 +208,7 @@ export default function AboutSection(): React.ReactElement {
           <div className="flex items-center gap-2">
             <FaLinkedin size={13} className="text-zinc-500 shrink-0" /> LinkedIn: <TermLink href={LINKEDIN_URL}>devharry</TermLink>
           </div>
+          <div><TermLink href="#contact">Open the project brief form →</TermLink></div>
         </div>
       ),
     },
@@ -320,12 +336,18 @@ export default function AboutSection(): React.ReactElement {
             }
           };
 
+          const simplify = window.matchMedia('(max-width: 1023px), (prefers-reduced-motion: reduce)').matches;
           bootTimerRef.current = setTimeout(() => {
             setIsBooting(false);
             setTerminalReady(true);
-            setIsAnimating(true);
-            requestAnimationFrame(animate);
-          }, 1600);
+            if (simplify) {
+              setDisplayedAscii(TARGET_ASCII);
+              setIsAnimating(false);
+            } else {
+              setIsAnimating(true);
+              requestAnimationFrame(animate);
+            }
+          }, simplify ? 350 : 1600);
         }
       },
       { threshold: 0.78 }
@@ -442,7 +464,7 @@ export default function AboutSection(): React.ReactElement {
       pushEntry(
         raw,
         'whoami',
-        <>guest — probably here to snoop the source. Curious minds welcome, try <code className="text-emerald-400">/contact</code> to say hi.</>
+        <>guest — probably here to snoop the source. Curious minds welcome, try <code className="text-cyan-300">/contact</code> to say hi.</>
       );
       playEnterSound();
       setQuery('');
@@ -473,7 +495,7 @@ export default function AboutSection(): React.ReactElement {
       'Command Not Found',
       <>
         <span className="text-zinc-100">{raw}</span>: command not found — type{' '}
-        <code className="text-emerald-400">/help</code> for a list of commands.
+        <code className="text-cyan-300">/help</code> for a list of commands.
       </>,
       'error'
     );
@@ -537,7 +559,7 @@ export default function AboutSection(): React.ReactElement {
       `}</style>
       <motion.section
         ref={sectionRef}
-        id="about"
+        id={anchor ? "about" : undefined}
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
@@ -548,15 +570,7 @@ export default function AboutSection(): React.ReactElement {
           windowState === 'maximized' ? 'min-h-screen' : 'min-h-[min(520px,82svh)] sm:min-h-[min(650px,84svh)]'
         )}
       >
-        <div className="starfield" aria-hidden="true">
-          <div className="stars stars-1" />
-          <div className="stars stars-2" />
-          <span className="shooting-star shooting-star--one" />
-          <span className="shooting-star shooting-star--two" />
-          <span className="shooting-star shooting-star--three" />
-          <span className="shooting-star shooting-star--four" />
-          <div className="starfield-fade" />
-        </div>
+        {showBackdrop && <TerminalBackdrop />}
         <Card
           ref={sectionRef}
           className={cn(
@@ -564,6 +578,7 @@ export default function AboutSection(): React.ReactElement {
             getContainerStyles()
           )}
         >
+          <GlassSurface radius={12} />
           <div className="terminal-fluid" aria-hidden="true">
             <span className="terminal-fluid__blob terminal-fluid__blob--violet" />
             <span className="terminal-fluid__blob terminal-fluid__blob--blue" />
@@ -650,6 +665,7 @@ export default function AboutSection(): React.ReactElement {
                     variant="ghost"
                     size="icon"
                     onClick={() => setSoundOn((s) => !s)}
+                    aria-label={soundOn ? 'Mute terminal sound' : 'Unmute terminal sound'}
                     className="h-5 w-5 text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-300 rounded p-0"
                   >
                     {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
@@ -665,6 +681,7 @@ export default function AboutSection(): React.ReactElement {
               {/* Terminal Content Container */}
               <div 
                 ref={scrollAreaRef} 
+                data-lenis-prevent
                 className="flex-1 min-h-0 overflow-y-auto px-4 py-3"
               >
                 <div className="relative min-h-[70px] sm:min-h-[120px] overflow-x-auto no-scrollbar">
@@ -695,7 +712,7 @@ export default function AboutSection(): React.ReactElement {
                           type="button"
                           disabled={isAutoTyping}
                           onClick={() => handleMobileChipClick(c)}
-                          className="md:hidden rounded bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 text-[10px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-emerald-400 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="md:hidden min-h-9 rounded bg-zinc-900 border border-zinc-800 px-2 py-1 text-[11px] sm:text-xs text-zinc-300 hover:border-zinc-700 hover:text-cyan-300 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           /{c}
                         </button>
@@ -714,9 +731,9 @@ export default function AboutSection(): React.ReactElement {
                   {history.map((entry) => (
                     <div key={entry.id}>
                       <div className="text-zinc-500 text-[11px] sm:text-xs">
-                        <span className="text-emerald-400">devharrycode</span>
+                        <span className="text-cyan-300">devharrycode</span>
                         <span className="text-zinc-600">:</span>
-                        <span className="text-blue-400 font-semibold">~</span>
+                        <span className="text-cyan-200 font-semibold">~</span>
                         <span className="text-zinc-400">$</span> /{entry.command}
                       </div>
                       <div
@@ -743,13 +760,14 @@ export default function AboutSection(): React.ReactElement {
                 onSubmit={handleSubmit}
                 className="sticky bottom-0 z-10 flex items-center gap-1.5 border-t border-white/10 bg-zinc-950/80 md:bg-zinc-950/55 px-4 py-2.5 md:backdrop-blur-md"
               >
-                <span className="font-bold text-xs sm:text-sm text-emerald-400 shrink-0">
-                  devharrycode<span className="text-zinc-600">:</span><span className="text-blue-400">~</span><span className="text-zinc-200">$</span>
+                <span className="font-bold text-xs sm:text-sm text-cyan-300 shrink-0">
+                  devharrycode<span className="text-zinc-600">:</span><span className="text-cyan-200">~</span><span className="text-zinc-200">$</span>
                 </span>
                 <div className="relative flex-1 min-w-0">
                   <Input
                     ref={inputRef}
                     type="text"
+                    aria-label="Terminal command"
                     value={query}
                     disabled={isAutoTyping}
                     onChange={(e) => setQuery(e.target.value)}
@@ -757,7 +775,7 @@ export default function AboutSection(): React.ReactElement {
                     onFocus={() => setIsFocused(true)}
                     onBlur={() => setIsFocused(false)}
                     placeholder={isAutoTyping ? 'Executing command...' : 'Type /bio, /skills...'}
-                    className="h-auto border-0 bg-transparent p-0 text-xs sm:text-sm font-mono text-zinc-100 shadow-none caret-transparent placeholder:text-zinc-600 focus-visible:ring-0"
+                    className="h-auto border-0 bg-transparent p-0 text-base md:text-sm font-mono text-zinc-100 shadow-none caret-transparent placeholder:text-zinc-600 focus-visible:ring-0"
                   />
                   {(isFocused || isAutoTyping) && (
                     <span

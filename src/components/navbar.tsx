@@ -5,7 +5,9 @@ import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer
 import {
   ArrowUpRight,
   User,
-  FolderGit2,
+  Layers3,
+  FolderKanban,
+  Mail,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -14,14 +16,24 @@ import { useIntroSequence } from "@/components/IntroSequenceProvider";
 
 const navItems = [
   {
+    label: "Services",
+    href: "#services",
+    icon: Layers3,
+  },
+  {
     label: "About",
     href: "#about",
     icon: User,
   },
   {
-    label: "Projects",
-    href: "#projects",
-    icon: FolderGit2,
+    label: "Works",
+    href: "#selected-works",
+    icon: FolderKanban,
+  },
+  {
+    label: "Contact",
+    href: "#contact",
+    icon: Mail,
   },
 ];
 
@@ -32,7 +44,7 @@ export default function Navbar() {
   const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
 
   const [floating, setFloating] = useState(false);
-  const [active, setActive] = useState("#about");
+  const [active, setActive] = useState("");
   const [navStage, setNavStage] = useState<"hidden" | "bubble" | "settled">("hidden");
   const [contentVisible, setContentVisible] = useState(false);
 
@@ -187,7 +199,7 @@ export default function Navbar() {
             className={cn(
               "w-full h-full px-6 md:px-8",
               showBubbleGlass
-                ? "liquid-glass bg-white/20 dark:bg-black/40 rounded-full"
+                ? "liquid-glass bg-black/50 rounded-full"
                 : "bg-transparent border-transparent shadow-none"
             )}
           >
@@ -195,14 +207,14 @@ export default function Navbar() {
             {/* Logo */}
 
             <Link
-              href="#"
+              href="#hero"
               className={cn(
-                "text-lg md:text-xl font-bold tracking-tight text-white dark:text-white transition-all duration-300",
+                "font-nav text-lg md:text-xl font-semibold tracking-[-0.035em] text-white dark:text-white transition-all duration-300",
                 contentVisible || reducedMotion ? "opacity-100 blur-0" : "opacity-0 blur-[6px]"
               )}
             >
               DevHarryCode
-              <span className="text-blue-500">
+              <span className="text-cyan-300">
                 .
               </span>
             </Link>
@@ -217,12 +229,12 @@ export default function Navbar() {
               )}
             >
 
-              {navItems.map((item) => (
-                
+              {navItems.filter((item) => item.href !== "#contact").map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   className="nav-link"
+                  onClick={() => setActive(item.href)}
                   aria-current={active === item.href ? "location" : undefined}
                 >
                   {item.label}
@@ -236,7 +248,7 @@ export default function Navbar() {
             {/* CTA */}
 
             <Link
-              href="mailto:dev.harshalsharma@gmail.com"
+              href="#contact"
               className={cn(
                 "hidden md:inline-flex liquid-btn items-center gap-1 transition-all duration-300",
                 contentVisible || reducedMotion ? "opacity-100 blur-0" : "opacity-0 blur-[6px]"
@@ -296,8 +308,7 @@ export default function Navbar() {
             className="
             liquid-glass
             rounded-full
-            bg-white/20
-            dark:bg-black/40
+            bg-black/50
             px-2
             py-2
             "

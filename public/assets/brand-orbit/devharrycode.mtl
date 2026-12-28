@@ -1,0 +1,11 @@
+# Supplied polished chrome wordmark
+newmtl Chrome
+Ka 0.720 0.780 0.880
+Kd 0.720 0.780 0.880
+Ks 1.000 1.000 1.000
+Ns 1000.000
+Ni 1.500
+d 1.000
+illum 3
+Pm 1.000
+Pr 0.045

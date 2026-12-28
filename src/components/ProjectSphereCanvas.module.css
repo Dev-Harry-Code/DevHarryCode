@@ -1,7 +1,7 @@
 .wrap {
   position: relative;
-  width: clamp(22rem, min(52vw, 88svh), 64rem);
-  height: clamp(22rem, min(52vw, 88svh), 64rem);
+  width: clamp(23.75rem, min(56vw, 95svh), 69rem);
+  height: clamp(23.75rem, min(56vw, 95svh), 69rem);
   flex-shrink: 0;
   padding: clamp(0.75rem, 1.8svh, 1.5rem);
   touch-action: pan-y;

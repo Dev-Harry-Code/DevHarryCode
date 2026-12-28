@@ -1,17 +1,17 @@
-import dynamic from "next/dynamic";
 import Navbar from "@/components/navbar";
 import VideoBackground from "@/components/VideoBackground";
 import HeroSection from "@/components/HeroSection";
-import PhotosensitiveWarning from "@/components/PhotosensitiveWarning";
-import AboutSection from "@/components/AboutSection";
+import LiquidPreloader from "@/components/LiquidPreloader";
+import ServicesSection from "@/components/ServicesSection";
+import ProcessSection from "@/components/ProcessSection";
+import SelectedWorksSection from "@/components/SelectedWorksSection";
+import ContactPage from "@/components/lain-contact/ContactPage";
+import "@/components/lain-contact/lain-contact.css";
 import Footer from "@/components/Footer";
-import StackSection from "@/components/StackSection";
+import BrandOrbitSection from "@/components/BrandOrbitSection";
+import ReachSection from "@/components/ReachSection";
+import AgencyAboutSection from "@/components/AgencyAboutSection";
 import { IntroSequenceProvider } from "@/components/IntroSequenceProvider";
-
-const ProjectSection = dynamic(
-  () => import("@/components/ProjectSection"),
-  { loading: () => null }
-);
 
 export default function Home() {
   return (
@@ -20,11 +20,15 @@ export default function Home() {
         <Navbar />
         <VideoBackground />
         <HeroSection />
-        <AboutSection />
-        <ProjectSection />
-        <StackSection />
+        <BrandOrbitSection />
+        <AgencyAboutSection />
+        <ReachSection />
+        <ServicesSection />
+        <ProcessSection />
+        <SelectedWorksSection />
+        <ContactPage />
         <Footer />
-        <PhotosensitiveWarning />
+        <LiquidPreloader />
       </div>
     </IntroSequenceProvider>
   );

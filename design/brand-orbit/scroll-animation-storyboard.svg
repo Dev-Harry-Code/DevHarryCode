@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 2400 1600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="1200" y1="0" x2="1200" y2="1600" gradientUnits="userSpaceOnUse"><stop stop-color="#080A0E"/><stop offset="1" stop-color="#030405"/></linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5A6471"/><stop offset=".22" stop-color="#F7FAFF"/><stop offset=".38" stop-color="#7C8796"/><stop offset=".53" stop-color="#FCFDFF"/><stop offset=".7" stop-color="#535D69"/><stop offset=".86" stop-color="#DCE3ED"/><stop offset="1" stop-color="#697381"/></linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#BFC9D4"/><stop offset=".46" stop-color="#596575"/><stop offset="1" stop-color="#151B23"/></linearGradient>
+    <linearGradient id="wipe" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#D9E3F0"/><stop offset=".55" stop-color="#8392A5"/><stop offset="1" stop-color="#202832"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#CAD4E2" stroke-opacity=".045" stroke-width="1"/></pattern>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#7DD3FC"/></marker>
+    <marker id="arrowSoft" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#B7C2D1"/></marker>
+    <g id="tile">
+      <rect width="92" height="54" rx="2" fill="#161C24" stroke="#AAB7C8" stroke-opacity=".68"/>
+      <path d="M4 4H88V34H4Z" fill="url(#panel)" fill-opacity=".78"/>
+      <path d="M9 41H62M9 46H79M9 50H48" stroke="#DCE3EC" stroke-opacity=".58" stroke-width="1.5"/>
+      <circle cx="80" cy="43" r="3" fill="#D9E7F4" fill-opacity=".7"/>
+    </g>
+    <style>
+      .label{font:600 15px 'Arial',sans-serif;letter-spacing:2.4px;fill:#AAB5C2}.small{font:500 12px 'Arial',sans-serif;letter-spacing:1.7px;fill:#84909F}.frameTitle{font:600 19px 'Arial',sans-serif;letter-spacing:1.5px;fill:#F0F3F8}.frameNum{font:600 13px 'Arial',sans-serif;letter-spacing:2px;fill:#84D8F2}.frameNote{font:400 13px 'Arial',sans-serif;letter-spacing:.5px;fill:#AAB4C2}.time{font:600 14px 'Arial',sans-serif;letter-spacing:1.3px;fill:#F1F4F8}
+    </style>
+  </defs>
+
+  <rect width="2400" height="1600" fill="url(#bg)"/>
+  <rect width="2400" height="1600" fill="url(#grid)"/>
+  <path d="M0 178H2400" stroke="#B8C4D4" stroke-opacity=".14"/>
+  <text x="92" y="72" class="label">DEVHARRYCODE / BRAND ORBIT</text>
+  <text x="92" y="132" fill="#F4F6F8" font-family="Arial,sans-serif" font-size="46" font-weight="500" letter-spacing="-.8">SCROLL CHOREOGRAPHY</text>
+  <text x="2306" y="72" text-anchor="end" class="small">CONCEPT BOARD · STUDY 01</text>
+  <text x="2306" y="132" text-anchor="end" class="small">BLACK VOID / CHROME / PARALLAX</text>
+
+  <!-- frame 01 -->
+  <g transform="translate(92 220)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">01 / 00—08%</text><text x="24" y="66" class="frameTitle">FULL BLACK HOLD</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#010203" stroke="#697484" stroke-opacity=".4"/>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="url(#grid)" opacity=".3"/>
+    <rect x="133" y="147" width="269" height="145" rx="8" fill="#11151B" stroke="#DAE2EC" stroke-opacity=".28" opacity=".22"/>
+    <path d="M133 177H402" stroke="#D7DFEA" stroke-opacity=".15"/><circle cx="149" cy="162" r="4" fill="#BA4B4B" opacity=".3"/><circle cx="164" cy="162" r="4" fill="#C89947" opacity=".3"/><circle cx="179" cy="162" r="4" fill="#58A66C" opacity=".3"/>
+    <text x="24" y="382" class="frameNote">Terminal dims to true black; brief breath before motion.</text>
+  </g>
+
+  <!-- frame 02 -->
+  <g transform="translate(652 220)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">02 / 08—22%</text><text x="24" y="66" class="frameTitle">PANELS ARRIVE ON THE REVERSE DIAGONAL</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#030507" stroke="#697484" stroke-opacity=".4"/>
+    <g opacity=".86">
+      <use href="#tile" x="62" y="127" transform="rotate(-3 108 154)"/><use href="#tile" x="163" y="174" transform="rotate(2 209 201)"/><use href="#tile" x="264" y="220" transform="rotate(7 310 247)"/><use href="#tile" x="365" y="263" transform="rotate(12 411 290)"/>
+    </g>
+    <path d="M107 113L109 147M208 159L211 194M309 206L313 242M410 249L414 283" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="4 6" marker-end="url(#arrow)"/>
+    <path d="M42 328H476" stroke="url(#wipe)" stroke-width="2" marker-end="url(#arrowSoft)" opacity=".8"/>
+    <text x="24" y="382" class="frameNote">Stagger top-right to bottom-left; left-to-right mask reveals the wall.</text>
+  </g>
+
+  <!-- frame 03 -->
+  <g transform="translate(1212 220)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">03 / 22—34%</text><text x="24" y="66" class="frameTitle">WALL SETTLES INTO ITS ARC</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#030507" stroke="#697484" stroke-opacity=".4"/>
+    <path d="M112 304C146 162 381 130 437 294" stroke="#8390A1" stroke-opacity=".3" stroke-width="2" stroke-dasharray="5 7"/>
+    <g opacity=".88">
+      <use href="#tile" x="54" y="205" transform="rotate(-18 100 232) scale(.86)"/><use href="#tile" x="130" y="155" transform="rotate(-12 176 182) scale(.94)"/><use href="#tile" x="223" y="131"/><use href="#tile" x="316" y="154" transform="rotate(12 362 181) scale(.94)"/><use href="#tile" x="389" y="205" transform="rotate(18 435 232) scale(.86)"/>
+    </g>
+    <path d="M74 318C176 345 324 346 438 314" stroke="#7DD3FC" stroke-opacity=".7" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="24" y="382" class="frameNote">Tiles press down into the 270° curved panel field.</text>
+  </g>
+
+  <!-- frame 04 -->
+  <g transform="translate(1772 220)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">04 / 34—48%</text><text x="24" y="66" class="frameTitle">CHROME RISES FROM BELOW</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#030507" stroke="#697484" stroke-opacity=".4"/>
+    <g opacity=".36"><use href="#tile" x="60" y="118" transform="rotate(-10 106 145) scale(.76)"/><use href="#tile" x="386" y="118" transform="rotate(10 432 145) scale(.76)"/><use href="#tile" x="220" y="107" transform="scale(.7)"/></g>
+    <path d="M266 334V262" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow)"/>
+    <g transform="translate(270 276) rotate(-30) skewY(-7) scale(.82)" filter="url(#glow)">
+      <text x="0" y="0" text-anchor="middle" fill="#151A21" stroke="#F3F6FB" stroke-opacity=".45" stroke-width="8" font-family="Georgia,serif" font-size="45" font-weight="700" letter-spacing="-3">DEVHARRYCODE</text>
+      <text x="0" y="-4" text-anchor="middle" fill="url(#chrome)" stroke="#E9EDF3" stroke-width="1.2" font-family="Georgia,serif" font-size="45" font-weight="700" letter-spacing="-3">DEVHARRYCODE</text>
+    </g>
+    <text x="409" y="296" class="small">E ↑</text><text x="346" y="327" class="small">30° LEAN · ≈25° YAW</text>
+    <text x="24" y="382" class="frameNote">Rises from the lower edge; restrained yaw rotates out as it levels.</text>
+  </g>
+
+  <!-- frame 05 -->
+  <g transform="translate(92 672)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">05 / 48—61%</text><text x="24" y="66" class="frameTitle">STRAIGHTEN INTO TOP-LEFT VIEW</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#030507" stroke="#697484" stroke-opacity=".4"/>
+    <path d="M48 131L95 108M48 131V169M48 131H84" stroke="#7DD3FC" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="51" y="187" class="small">CAM</text>
+    <g opacity=".48"><use href="#tile" x="61" y="134" transform="rotate(-12 107 161) scale(.77)"/><use href="#tile" x="380" y="145" transform="rotate(11 426 172) scale(.8)"/></g>
+    <g transform="translate(269 240) rotate(-7) skewY(-5)">
+      <text x="0" y="0" text-anchor="middle" fill="#11151B" stroke="#E9EDF3" stroke-opacity=".5" stroke-width="8" font-family="Georgia,serif" font-size="43" font-weight="700" letter-spacing="-3">DEVHARRYCODE</text>
+      <text x="0" y="-4" text-anchor="middle" fill="url(#chrome)" stroke="#F1F4F8" stroke-width="1" font-family="Georgia,serif" font-size="43" font-weight="700" letter-spacing="-3">DEVHARRYCODE</text>
+    </g>
+    <path d="M125 311C212 333 328 323 398 292" stroke="#7DD3FC" stroke-opacity=".7" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="24" y="382" class="frameNote">Yaw resolves to front; camera settles on a clear upper-left view.</text>
+  </g>
+
+  <!-- frame 06 -->
+  <g transform="translate(652 672)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">06 / 61—83%</text><text x="24" y="66" class="frameTitle">LOW ANGLE → RIGHT TRACK → DRONE</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#030507" stroke="#697484" stroke-opacity=".4"/>
+    <g opacity=".34"><use href="#tile" x="49" y="138" transform="rotate(-18 95 165) scale(.78)"/><use href="#tile" x="394" y="138" transform="rotate(18 440 165) scale(.78)"/></g>
+    <path d="M92 268C70 184 114 129 218 122C330 115 412 173 432 259" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow)"/>
+    <g transform="translate(259 218) scale(1.18 1.35)" opacity=".96">
+      <text x="0" y="0" text-anchor="middle" fill="#151A21" stroke="#E8EDF5" stroke-opacity=".56" stroke-width="8" font-family="Georgia,serif" font-size="39" font-weight="700" letter-spacing="-2.8">DEVHARRYCODE</text>
+      <text x="0" y="-3" text-anchor="middle" fill="url(#chrome)" stroke="#F4F6F9" stroke-width="1" font-family="Georgia,serif" font-size="39" font-weight="700" letter-spacing="-2.8">DEVHARRYCODE</text>
+    </g>
+    <path d="M122 288H435" stroke="#7B8795" stroke-opacity=".32" stroke-width="1"/>
+    <circle cx="117" cy="157" r="10" fill="#0A0D12" stroke="#7DD3FC" stroke-width="2"/><text x="136" y="162" class="small">UNDER / IMAX SCALE</text>
+    <circle cx="323" cy="131" r="10" fill="#0A0D12" stroke="#7DD3FC" stroke-width="2"/><text x="342" y="136" class="small">RIGHT TRACK</text>
+    <path d="M162 193L350 193" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2" filter="url(#glow)"/><path d="M159 188L286 188" stroke="#EAF3FF" stroke-opacity=".76" stroke-width="1"/>
+    <path d="M259 110V143" stroke="#B8C8D9" stroke-opacity=".8" stroke-width="2" marker-end="url(#arrowSoft)"/><text x="275" y="116" class="small">DRONE CAM</text>
+    <text x="24" y="382" class="frameNote">Wordmark holds; camera dips low, tracks right, then rises overhead for a shimmer.</text>
+  </g>
+
+  <!-- frame 07 -->
+  <g transform="translate(1212 672)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">07 / 83—94%</text><text x="24" y="66" class="frameTitle">WORDMARK EXITS TO THE RIGHT</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#030507" stroke="#697484" stroke-opacity=".4"/>
+    <g opacity=".72"><use href="#tile" x="69" y="119" transform="rotate(-15 115 146) scale(.8)"/><use href="#tile" x="164" y="152" transform="rotate(-8 210 179) scale(.8)"/><use href="#tile" x="260" y="185" transform="rotate(3 306 212) scale(.8)"/><use href="#tile" x="352" y="223" transform="rotate(12 398 250) scale(.8)"/></g>
+    <g transform="translate(264 181)">
+      <text x="0" y="0" text-anchor="middle" fill="#151A21" stroke="#E8EDF5" stroke-opacity=".4" stroke-width="6" font-family="Georgia,serif" font-size="35" font-weight="700" letter-spacing="-2.5">DEVHARRYCODE</text>
+      <text x="0" y="-3" text-anchor="middle" fill="url(#chrome)" stroke="#F4F6F9" stroke-width="1" font-family="Georgia,serif" font-size="35" font-weight="700" letter-spacing="-2.5">DEVHARRYCODE</text>
+    </g>
+    <path d="M322 192H458" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="4 6" marker-end="url(#arrow)"/>
+    <text x="24" y="382" class="frameNote">Mark leaves right; the panel wall holds until the full blackout.</text>
+  </g>
+
+  <!-- frame 08 -->
+  <g transform="translate(1772 672)">
+    <rect width="536" height="418" rx="12" fill="#0B0E13" stroke="#B3C0D0" stroke-opacity=".2"/>
+    <text x="24" y="35" class="frameNum">08 / 94—100%</text><text x="24" y="66" class="frameTitle">BLACKOUT / VERTICAL STRIPE WIPE</text>
+    <rect x="24" y="88" width="488" height="263" rx="5" fill="#020304" stroke="#697484" stroke-opacity=".4"/>
+    <rect x="62" y="119" width="390" height="199" rx="4" fill="#202832" opacity=".42"/>
+    <g fill="#030405" stroke="#A9B6C5" stroke-opacity=".28">
+      <rect x="62" y="119" width="30" height="199"/><rect x="107" y="119" width="30" height="199"/><rect x="152" y="119" width="30" height="199"/><rect x="197" y="119" width="30" height="199"/><rect x="242" y="119" width="30" height="199"/><rect x="287" y="119" width="30" height="199"/><rect x="332" y="119" width="30" height="199"/><rect x="377" y="119" width="30" height="199"/><rect x="422" y="119" width="30" height="199"/>
+    </g>
+    <path d="M92 119V318M137 119V318M182 119V318M227 119V318M272 119V318M317 119V318M362 119V318M407 119V318" stroke="url(#wipe)" stroke-width="2" opacity=".88" filter="url(#glow)"/>
+    <path d="M82 330H416" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow)"/>
+    <text x="35" y="111" class="small">BLACK</text><text x="372" y="342" class="small">NEXT SECTION</text>
+    <text x="24" y="382" class="frameNote">Vertical bands stagger open across the next section; depth layers parallax.</text>
+  </g>
+
+  <!-- progress rail -->
+  <g transform="translate(92 1170)">
+    <text x="0" y="0" class="label">SCROLL PROGRESS / ONE CONTINUOUS CAMERA MOVE</text>
+    <path d="M0 64H2214" stroke="#667282" stroke-opacity=".5" stroke-width="2"/>
+    <path d="M0 64H2214" stroke="url(#wipe)" stroke-width="2" marker-end="url(#arrowSoft)"/>
+    <g fill="#080A0E" stroke="#8EDCF3" stroke-width="2">
+      <circle cx="0" cy="64" r="9"/><circle cx="310" cy="64" r="9"/><circle cx="620" cy="64" r="9"/><circle cx="930" cy="64" r="9"/><circle cx="1240" cy="64" r="9"/><circle cx="1550" cy="64" r="9"/><circle cx="1860" cy="64" r="9"/><circle cx="2214" cy="64" r="9"/>
+    </g>
+    <text x="0" y="101" class="time">0%</text><text x="310" y="101" text-anchor="middle" class="time">14%</text><text x="620" y="101" text-anchor="middle" class="time">28%</text><text x="930" y="101" text-anchor="middle" class="time">42%</text><text x="1240" y="101" text-anchor="middle" class="time">56%</text><text x="1550" y="101" text-anchor="middle" class="time">70%</text><text x="1860" y="101" text-anchor="middle" class="time">84%</text><text x="2214" y="101" text-anchor="end" class="time">100%</text>
+    <text x="0" y="154" class="small">SCROLL-DRIVEN · SPRING-EASED · REVERSE-SCRUBBABLE</text>
+    <text x="2214" y="154" text-anchor="end" class="small">DRAFT FOR REVIEW · NOT THE LIVE ANIMATION</text>
+  </g>
+  <path d="M92 1410H2308" stroke="#B8C4D4" stroke-opacity=".14"/>
+  <text x="92" y="1461" class="small">CAMERA NOTE: WORDMARK HOLDS THROUGH THE CAMERA ORBIT; PANELS NEVER SWEEP ACROSS THE LENS.</text>
+  <text x="2308" y="1461" text-anchor="end" class="small">DEVHARRYCODE / CREATIVE ENGINEERING</text>
+</svg>
