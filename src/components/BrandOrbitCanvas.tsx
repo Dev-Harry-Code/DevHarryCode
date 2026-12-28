@@ -12,7 +12,6 @@ import {
   BRAND_ORBIT_REEL_PANEL,
   BRAND_ORBIT_ROWS,
 } from "@/lib/brandOrbitManifest";
-import { FALLBACK_POSTER, handleImageError } from "@/lib/mediaFallback";
 
 const WALL_RADIUS = 13;
 const PANEL_ROW_GAP = 2.9;
@@ -568,18 +567,22 @@ function PanelVideo({ title, src, fallbackSrc }: { title: string; src: string; f
   if (failed) return <PanelImage title={title} src={fallbackSrc} />;
   return (
     <figure className={styles.panelSurface}>
-      <video src={src} autoPlay muted loop playsInline preload="metadata" poster={FALLBACK_POSTER} onError={() => setFailed(true)} aria-label={`${title} motion reel`} />
+      <video src={src} autoPlay muted loop playsInline preload="metadata" onError={() => setFailed(true)} aria-label={`${title} motion reel`} />
       <figcaption>{title}</figcaption>
     </figure>
   );
 }
 
 function PanelImage({ title, src }: { title: string; src: string }) {
+  const [failed, setFailed] = useState(false);
   return (
     <figure className={styles.panelSurface}>
-      {/* A DOM image keeps the source artwork independent from WebGL CORS rules. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" loading="lazy" onError={handleImageError} />
+      {!failed && (
+        // A DOM image keeps the source artwork independent from WebGL CORS rules.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+      )}
+      {failed && <span className={styles.panelFallback} aria-hidden="true" />}
       <figcaption>{title}</figcaption>
     </figure>
   );

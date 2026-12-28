@@ -103,7 +103,7 @@
   overflow: hidden;
   box-sizing: border-box;
   border: 1px solid rgba(224, 232, 244, .35);
-  background: #11151a url("/assets/matrix/matrix-01.jpg") center / cover;
+  background: #11151a;
   box-shadow: 0 3px 10px rgba(0, 0, 0, .24);
   contain: layout paint style;
 }
@@ -142,7 +142,7 @@
   object-fit: cover;
 }
 
-.sceneLoading { position: absolute; inset: 0; background: linear-gradient(rgba(3, 5, 8, .35), rgba(3, 5, 8, .7)), url("/assets/matrix/matrix-01.jpg") center / cover; }
+.sceneLoading { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, #101316 0%, #030405 68%); }
 .edgeFade { position: absolute; z-index: 3; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(3,4,5,.54), transparent 18%, transparent 80%, rgba(3,4,5,.72)), radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.34)); }
 
 

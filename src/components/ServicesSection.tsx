@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   motion,
   useInView,
@@ -12,7 +12,6 @@ import { useLenis } from "lenis/react";
 import type { MotionStyle, MotionValue } from "framer-motion";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { SERVICE_ARTWORKS as ARTWORKS, SERVICE_ARTWORK_ORIGIN, type ServiceArtwork } from "@/lib/serviceArtwork";
-import { FALLBACK_IMAGE } from "@/lib/mediaFallback";
 import { TransitionTextSwap } from "./TransitionMotion";
 import styles from "./ServicesSection.module.css";
 
@@ -280,35 +279,13 @@ const ArtworkCard = memo(function ArtworkCard({
   const cardStyle = {
     "--shade": overlay,
   } as unknown as MotionStyle;
-  const remoteImageUrl = `${SERVICE_ARTWORK_ORIGIN}${artwork.image}`;
-  const [imageUrl, setImageUrl] = useState(remoteImageUrl);
-
-  useEffect(() => {
-    let active = true;
-    const image = new Image();
-    const timer = window.setTimeout(() => {
-      if (active) setImageUrl(FALLBACK_IMAGE);
-    }, 8000);
-    image.onload = () => window.clearTimeout(timer);
-    image.onerror = () => {
-      window.clearTimeout(timer);
-      if (active) setImageUrl(FALLBACK_IMAGE);
-    };
-    image.src = remoteImageUrl;
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-      image.onload = null;
-      image.onerror = null;
-    };
-  }, [remoteImageUrl]);
-
   const imageSlices = useMemo(() => {
     const maxSurfaceAngle = (CARD_SURFACE_BOW_DEGREES * Math.PI) / 180;
     const surfaceRadius = cardWidth / (2 * Math.sin(maxSurfaceAngle));
     const sliceStep = cardWidth / CURVE_SEGMENTS;
     const sliceWidth = sliceStep + 12;
     const cardHeight = cardWidth / 1.25;
+    const imageUrl = `${SERVICE_ARTWORK_ORIGIN}${artwork.image}`;
 
     return Array.from({ length: CURVE_SEGMENTS }, (_, sliceIndex) => {
       const horizontalPosition = (sliceIndex + 0.5) / CURVE_SEGMENTS - 0.5;
@@ -328,7 +305,7 @@ const ArtworkCard = memo(function ArtworkCard({
         <span key={sliceIndex} className={styles.artworkImageSlice} style={sliceStyle} aria-hidden="true" />
       );
     });
-  }, [imageUrl, cardWidth]);
+  }, [artwork.image, cardWidth]);
 
   return (
     <motion.div className={styles.cardPlacement} style={placementStyle}>

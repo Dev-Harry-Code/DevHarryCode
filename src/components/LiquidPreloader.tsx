@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Mesh, Program, Renderer, Transform, Triangle } from "ogl";
+import { BRAND_ORBIT_READY_EVENT, BRAND_ORBIT_REEL_SRC, BRAND_ORBIT_SOURCES, PRELOAD_BRAND_ORBIT_EVENT } from "@/lib/brandOrbitManifest";
+import { SERVICE_ARTWORKS, SERVICE_ARTWORK_ORIGIN } from "@/lib/serviceArtwork";
 
 const MIN_LOAD_MS = 1400;
-const FONT_READY_TIMEOUT_MS = 3000;
+const SCENE_READY_TIMEOUT_MS = 15000;
 const SPILL_DURATION_MS = 1180;
 const FULL_PROGRESS_HOLD_MS = 300;
-const HERO_POSTER = "/media/hero-poster.jpg";
+const WORDMARK_ASSET = "/assets/brand-orbit/devharrycode.glb";
 
 export default function LiquidPreloader() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,28 +43,23 @@ export default function LiquidPreloader() {
     };
   }, [dismissed]);
 
-  // Preload only the first-screen essentials. Off-screen galleries load natively
-  // and are never cancelled when this overlay dismisses.
+  // Warm section artwork and wait for the panel wall's first rendered frame.
   useEffect(() => {
     if (dismissed || window.scrollY > 300) return;
 
+    const serviceImageUrls = [...new Set(
+      SERVICE_ARTWORKS.map((artwork) => `${SERVICE_ARTWORK_ORIGIN}${artwork.image}`),
+    )];
+    const shouldWarmBrandOrbit =
+      window.matchMedia("(min-width: 900px)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tasks: Promise<void>[] = [];
     let completedTasks = 0;
     let finished = false;
     const startTime = performance.now();
+    let sceneTimeout = 0;
     let minLoadTimeout = 0;
-    let fontTimeout = 0;
-
-    const markComplete = () => {
-      if (finished) return;
-      finished = true;
-      progressTargetRef.current = 1;
-      const elapsed = performance.now() - startTime;
-      const remaining = Math.max(0, MIN_LOAD_MS - elapsed);
-      minLoadTimeout = window.setTimeout(() => {
-        readyToSpillRef.current = true;
-      }, remaining);
-    };
+    let resolveSceneReady: (() => void) | null = null;
 
     const bumpProgress = () => {
       if (finished) return;
@@ -83,31 +80,123 @@ export default function LiquidPreloader() {
       tasks.push(settled);
     };
 
-    // Fonts can affect the hero text, but a stalled font request must not block entry.
-    const fontReady = document.fonts?.ready ?? Promise.resolve();
-    const fontDeadline = new Promise<void>((resolve) => {
-      fontTimeout = window.setTimeout(resolve, FONT_READY_TIMEOUT_MS);
-    });
-    track(Promise.race([
-      fontReady.then(() => undefined),
-      fontDeadline,
-    ]));
+    const markComplete = () => {
+      if (finished) return;
+      finished = true;
+      progressTargetRef.current = 1;
+      const elapsed = performance.now() - startTime;
+      const remaining = Math.max(0, MIN_LOAD_MS - elapsed);
+      minLoadTimeout = window.setTimeout(() => {
+        readyToSpillRef.current = true;
+      }, remaining);
+    };
 
-    // The hero has a local poster, so the first screen never depends on a remote video.
-    const heroPoster = new Image();
-    const posterLoaded = new Promise<void>((resolve) => {
-      heroPoster.onload = () => resolve();
-      heroPoster.onerror = () => resolve();
-      heroPoster.src = HERO_POSTER;
-      if (heroPoster.complete && heroPoster.naturalWidth > 0) resolve();
+    const onBrandOrbitReady = () => {
+      window.clearTimeout(sceneTimeout);
+      resolveSceneReady?.();
+    };
+    if (shouldWarmBrandOrbit) {
+      window.addEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady, { once: true });
+      track(new Promise<void>((resolve) => {
+        resolveSceneReady = resolve;
+        sceneTimeout = window.setTimeout(resolve, SCENE_READY_TIMEOUT_MS);
+      }));
+      window.dispatchEvent(new Event(PRELOAD_BRAND_ORBIT_EVENT));
+    }
+
+    // Pre-warm the same scene chunk used by the panel wall and start the GLTF loader cache.
+    track(import("@/components/BrandOrbitCanvas")
+      .then(({ preloadBrandOrbitModel }) => {
+        preloadBrandOrbitModel();
+      }));
+
+    // Fetch the GLB while the scene chunk is loading so parsing can start from the cache later.
+    track(fetch(WORDMARK_ASSET, { cache: "force-cache" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not preload the brand wordmark model");
+        return response.arrayBuffer();
+      }));
+
+    // Wait for fonts, then decode every image already present in the page as well
+    // as the images used by the below-the-fold galleries.
+    if (document.fonts?.ready) {
+      track(document.fonts.ready.then(() => undefined));
+    } else {
+      bumpProgress();
+    }
+
+    const imageSources = new Set<string>();
+    const addImageSource = (src: string | null | undefined) => {
+      if (!src || src.startsWith("data:") || src.startsWith("blob:")) return;
+      imageSources.add(new URL(src, window.location.href).href);
+    };
+
+    document.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
+      addImageSource(image.currentSrc || image.getAttribute("src"));
     });
-    track(posterLoaded);
+    BRAND_ORBIT_SOURCES.forEach((source) => addImageSource(source.src));
+    serviceImageUrls.forEach(addImageSource);
+
+    // Decode one copy of each image. This includes lazy gallery images so they
+    // are ready before the overlay lets the visitor scroll into those sections.
+    const images: HTMLImageElement[] = [];
+    imageSources.forEach((src) => {
+      const img = new Image();
+      img.decoding = "async";
+      let resolveImage: () => void = () => {};
+      const loaded = new Promise<void>((resolve) => {
+        resolveImage = resolve;
+        img.onload = () => {
+          if (typeof img.decode === "function") void img.decode().catch(() => undefined).then(resolve);
+          else resolve();
+        };
+        img.onerror = () => resolve();
+      });
+      img.src = src;
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === "function") void img.decode().catch(() => undefined).then(resolveImage);
+        else resolveImage();
+      }
+      images.push(img);
+      track(loaded);
+    });
+
+    // Wait until each video can render its first frame, rather than only its
+    // metadata. Full video files continue streaming normally after the reveal.
+    const videoSources = new Set<string>([BRAND_ORBIT_REEL_SRC]);
+    document.querySelectorAll<HTMLVideoElement>("video[src]").forEach((video) => {
+      const src = video.currentSrc || video.getAttribute("src");
+      if (src) videoSources.add(new URL(src, window.location.href).href);
+    });
+    const videos: HTMLVideoElement[] = [];
+    videoSources.forEach((src) => {
+      const video = document.createElement("video");
+      video.preload = "auto";
+      video.muted = true;
+      const loaded = new Promise<void>((resolve) => {
+        video.onloadeddata = () => resolve();
+        video.onerror = () => resolve();
+      });
+      video.src = src;
+      video.load();
+      videos.push(video);
+      track(loaded);
+    });
 
     return () => {
+      window.clearTimeout(sceneTimeout);
       window.clearTimeout(minLoadTimeout);
-      window.clearTimeout(fontTimeout);
-      heroPoster.onload = null;
-      heroPoster.onerror = null;
+      window.removeEventListener(BRAND_ORBIT_READY_EVENT, onBrandOrbitReady);
+      images.forEach((img) => {
+        img.onload = null;
+        img.onerror = null;
+      });
+      videos.forEach((video) => {
+        video.onloadeddata = null;
+        video.onerror = null;
+        video.removeAttribute("src");
+        video.load();
+      });
     };
   }, [dismissed]);
 
@@ -133,10 +222,7 @@ export default function LiquidPreloader() {
           const elapsed = performance.now() - start;
           const pct = readyToSpillRef.current
             ? 100
-            : Math.min(99, Math.round(Math.max(
-              progressTargetRef.current * 100,
-              (elapsed / MIN_LOAD_MS) * 100,
-            )));
+            : Math.min(99, Math.round(progressTargetRef.current * 100));
           setDisplayPercent(pct);
           if (readyToSpillRef.current && pct >= 100) {
             if (fullProgressAt === 0) {

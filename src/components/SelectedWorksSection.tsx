@@ -5,7 +5,6 @@ import { Canvas, useFrame, useLoader, type ThreeEvent } from "@react-three/fiber
 import { ArrowUpRight, MoveUpRight } from "lucide-react";
 import * as THREE from "three";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { FALLBACK_POSTER, handleImageError, handleVideoError } from "@/lib/mediaFallback";
 import styles from "./SelectedWorksSection.module.css";
 
 type Work = {
@@ -211,9 +210,9 @@ function SphereView({ hovered, setHovered, onClose }: { hovered: Work | null; se
 
 function WorkCard({ work, index }: { work: Work; index: number }) {
   const media = work.video && work.media ? (
-    <video className={styles.cardImage} src={work.media} autoPlay muted loop playsInline poster={FALLBACK_POSTER} onError={handleVideoError} />
+    <video className={styles.cardImage} src={work.media} autoPlay muted loop playsInline poster={work.image} />
   ) : (
-    <Image src={work.image} alt={work.alt} fill unoptimized={work.image.startsWith("https://")} sizes="(max-width: 700px) 100vw, 45vw" className={styles.cardImage} onError={handleImageError} />
+    <Image src={work.image} alt={work.alt} fill unoptimized={work.image.startsWith("https://")} sizes="(max-width: 700px) 100vw, 45vw" className={styles.cardImage} />
   );
   const content = (
     <>

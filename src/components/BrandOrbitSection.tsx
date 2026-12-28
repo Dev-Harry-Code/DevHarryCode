@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntroSequence } from "@/components/IntroSequenceProvider";
 import styles from "./BrandOrbitSection.module.css";
 import { BRAND_ORBIT_READY_EVENT, PRELOAD_BRAND_ORBIT_EVENT } from "@/lib/brandOrbitManifest";
-import { handleImageError } from "@/lib/mediaFallback";
 import {
   BRAND_ORBIT_SOURCES,
   BRAND_ORBIT_PANEL_COUNT,
@@ -15,7 +14,7 @@ import {
 
 const BrandOrbitCanvas = dynamic(() => import("./BrandOrbitCanvas"), {
   ssr: false,
-  loading: () => <div className={styles.sceneLoading} aria-hidden="true" />,
+  loading: () => null,
 });
 
 export default function BrandOrbitSection() {
@@ -93,7 +92,7 @@ export default function BrandOrbitSection() {
                 <figure key={source.src}>
                   {/* External reference imagery is decorative; the figure caption names each piece. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={source.src} alt="" loading="lazy" onError={handleImageError} />
+                  <img src={source.src} alt="" loading="lazy" />
                   <figcaption>{source.title}</figcaption>
                 </figure>
               ))}
