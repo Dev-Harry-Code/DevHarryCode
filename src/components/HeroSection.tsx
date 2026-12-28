@@ -246,6 +246,7 @@ export default function HeroSection() {
             <p className="mt-[clamp(1.1rem,2.6svh,2rem)] max-w-xl text-[clamp(0.95rem,min(1.15vw,2.1svh),1.15rem)] leading-[1.6] text-white/75">I build expressive software with clear interfaces and curious details.</p>
             <div className="mt-[clamp(1.25rem,3svh,2.25rem)] flex flex-wrap items-center gap-3">
               <a href="#services" className="rounded-full border border-white/25 bg-white/[0.07] px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.7rem,1.1svh,0.9rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-white/90 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-white/[0.13] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">Explore Services <span aria-hidden="true" className="ml-1 text-cyan-200">↗</span></a>
+              <a href="#selected-works" className="rounded-full border border-white/15 bg-black/20 px-[clamp(1.1rem,1.4vw,1.35rem)] py-[clamp(0.7rem,1.1svh,0.9rem)] text-[clamp(0.82rem,0.92vw,0.92rem)] font-semibold text-white/75 backdrop-blur-md transition hover:-translate-y-0.5 hover:border-cyan-200/60 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">View Projects <span aria-hidden="true" className="ml-1 text-cyan-200">↗</span></a>
             </div>
           </motion.div>
         </motion.div>

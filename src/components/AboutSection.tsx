@@ -41,8 +41,7 @@ function TermLink({ href, children }: { href: string; children: React.ReactNode 
   return (
     <a
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="text-cyan-300 underline decoration-cyan-700 underline-offset-2 hover:text-cyan-200 break-all sm:break-normal"
     >
       {children}
@@ -163,8 +162,9 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
       title: 'Featured Projects',
       body: (
         <div className="space-y-1">
-          <p>The first public builds are on the way. These concept directions will become working projects over the coming months.</p>
-          <TermLink href={GITHUB_URL}>Visit my GitHub profile →</TermLink>
+          <p>Explore the latest selected works, including open-source builds and project concepts.</p>
+          <div><TermLink href="#selected-works">View selected works →</TermLink></div>
+          <div><TermLink href={GITHUB_URL}>Visit my GitHub profile →</TermLink></div>
         </div>
       ),
     },
@@ -208,6 +208,7 @@ export default function AboutSection({ anchor = true, showBackdrop = true }: { a
           <div className="flex items-center gap-2">
             <FaLinkedin size={13} className="text-zinc-500 shrink-0" /> LinkedIn: <TermLink href={LINKEDIN_URL}>devharry</TermLink>
           </div>
+          <div><TermLink href="#contact">Open the project brief form →</TermLink></div>
         </div>
       ),
     },

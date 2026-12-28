@@ -1,14 +1,33 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 
 const NEEDS = ["Website", "Branding", "App Design", "Social Media", "Graphic Design"];
 const BUDGETS = ["< $5k", "$5k – $10k", "$10k – $20k", "$20k +"];
 const TIMELINES = ["ASAP", "1 – 3 months", "3 – 6 months", "Flexible"];
 const STARTING_POINTS = ["From scratch", "Improve what exists", "Plan is ready"];
+// FormSubmit delivers the brief as a table-formatted email. The recipient
+// confirms this address once after the first submission; no API keys are needed.
+const CONTACT_EMAIL = "dev.harshalsharma@gmail.com";
+const FORM_ACTION = `https://formsubmit.co/${CONTACT_EMAIL}`;
+const AJAX_ACTION = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+const DEFAULT_REDIRECT = "https://devharrycode.vercel.app/?brief=sent#contact";
+const DEFAULT_PAGE_URL = "https://devharrycode.vercel.app/";
+const MAX_TOTAL_FILE_SIZE = 10 * 1024 * 1024;
 
-function Field({ n, label, children }: { n: string; label: string; children: React.ReactNode }) {
+type Notice = {
+  text: string;
+  tone: "idle" | "success" | "error";
+};
+
+type FormSubmitResponse = {
+  success?: boolean | string;
+  ok?: boolean | string;
+  message?: string;
+};
+
+function Field({ n, label, children }: { n: string; label: string; children: ReactNode }) {
   return (
     <div className="cxb_field">
       <p className="mono cxb_label"><span>{n}</span> {label}</p>
@@ -28,33 +47,176 @@ function ChipRow({ items, value, onPick }: { items: string[]; value: string[]; o
   );
 }
 
+function fileSize(megabytes: number) {
+  return `${megabytes.toFixed(1)} MB`;
+}
+
 export default function BriefSec() {
   const [needs, setNeeds] = useState<string[]>([]);
   const [budget, setBudget] = useState<string[]>([]);
   const [timeline, setTimeline] = useState<string[]>([]);
   const [startingPoint, setStartingPoint] = useState<string[]>([]);
-  const [files, setFiles] = useState<Array<{ name: string; size: number }>>([]);
-  const [note, setNote] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [notice, setNotice] = useState<Notice>({ text: "", tone: "idle" });
+  const [submitting, setSubmitting] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const nextRef = useRef<HTMLInputElement | null>(null);
+  const urlRef = useRef<HTMLInputElement | null>(null);
+  const replyToRef = useRef<HTMLInputElement | null>(null);
+  const subjectRef = useRef<HTMLInputElement | null>(null);
+  const timestampRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (nextRef.current) {
+      nextRef.current.value = `${window.location.origin}/?brief=sent#contact`;
+    }
+    if (urlRef.current) {
+      urlRef.current.value = `${window.location.origin}/`;
+    }
+    if (timestampRef.current) {
+      timestampRef.current.value = Date.now().toString();
+    }
+
+    // A normal FormSubmit post returns here when JavaScript is unavailable or
+    // when a brief includes attachments. Defer the state update for React's
+    // effect rules and to let the redirect finish settling.
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("brief") === "sent") {
+      const timeout = window.setTimeout(() => {
+        setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
+      }, 0);
+      return () => window.clearTimeout(timeout);
+    }
+  }, []);
 
   const pick = (list: string[], set: (v: string[]) => void, multi: boolean) => (v: string) =>
     set(multi ? list.includes(v) ? list.filter((x) => x !== v) : [...list, v] : list[0] === v ? [] : [v]);
 
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const data = new FormData(form);
-    if (!data.get("name") || !data.get("email") || !data.get("message")) {
-      setNote("Please fill in your name, email and a short brief.");
+  const syncFileInput = (nextFiles: File[]) => {
+    const input = fileRef.current;
+    if (!input || typeof DataTransfer === "undefined") return;
+    const transfer = new DataTransfer();
+    nextFiles.forEach((file) => transfer.items.add(file));
+    input.files = transfer.files;
+  };
+
+  const updateFiles = (nextFiles: File[]) => {
+    const totalSize = nextFiles.reduce((total, file) => total + file.size, 0);
+    if (totalSize > MAX_TOTAL_FILE_SIZE) {
+      setNotice({ text: "Attachments must be 10 MB or less in total.", tone: "error" });
+      syncFileInput(files);
       return;
     }
-    setNote("Thanks — brief received. We usually reply within a day.");
-    form.reset();
-    setFiles([]);
-    setNeeds([]);
-    setBudget([]);
-    setTimeline([]);
-    setStartingPoint([]);
+    setFiles(nextFiles);
+    syncFileInput(nextFiles);
+    if (notice.tone === "error") setNotice({ text: "", tone: "idle" });
+  };
+
+  const addFiles = (incoming: File[]) => {
+    const nextFiles = [...files];
+    incoming.forEach((file) => {
+      const duplicate = nextFiles.some((current) =>
+        current.name === file.name && current.size === file.size && current.lastModified === file.lastModified
+      );
+      if (!duplicate) nextFiles.push(file);
+    });
+    updateFiles(nextFiles);
+  };
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const name = String(data.get("name") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const message = String(data.get("message") || "").trim();
+
+    if (!name || !email || !message) {
+      setNotice({ text: "Please fill in your name, email and a short brief.", tone: "error" });
+      return;
+    }
+
+    const inputFiles = Array.from(fileRef.current?.files || []);
+    const selectedFiles = inputFiles.length > 0 ? inputFiles : files;
+    const totalFileSize = selectedFiles.reduce((total, file) => total + file.size, 0);
+    if (totalFileSize > MAX_TOTAL_FILE_SIZE) {
+      setNotice({ text: "Attachments must be 10 MB or less in total.", tone: "error" });
+      return;
+    }
+
+    const subject = `New portfolio brief from ${name}`;
+    const redirect = `${window.location.origin}/?brief=sent#contact`;
+    const pageUrl = `${window.location.origin}/`;
+    if (nextRef.current) nextRef.current.value = redirect;
+    if (urlRef.current) urlRef.current.value = pageUrl;
+    if (replyToRef.current) replyToRef.current.value = email;
+    if (subjectRef.current) subjectRef.current.value = subject;
+
+    data.set("name", name);
+    data.set("email", email);
+    data.set("message", message);
+    data.set("needs", needs.join(", ") || "Not specified");
+    data.set("budget", budget[0] || "Not specified");
+    data.set("timeline", timeline[0] || "Not specified");
+    data.set("startingPoint", startingPoint[0] || "Not specified");
+    data.set("_replyto", email);
+    data.set("_subject", subject);
+    data.set("_next", redirect);
+    data.set("_url", pageUrl);
+
+    setSubmitting(true);
+    setNotice({ text: "Sending your brief…", tone: "idle" });
+
+    try {
+      // FormSubmit's documented attachment flow is a normal multipart post.
+      // Let the browser handle that flow and return to this page afterwards.
+      if (selectedFiles.length > 0) {
+        HTMLFormElement.prototype.submit.call(form);
+        return;
+      }
+
+      data.delete("attachments");
+      const payload: Record<string, string> = {};
+      data.forEach((value, key) => {
+        if (typeof value === "string") payload[key] = value;
+      });
+
+      const response = await fetch(AJAX_ACTION, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json().catch(() => null) as FormSubmitResponse | null;
+      const accepted = response.ok && result && (
+        result.success === true || result.success === "true" ||
+        result.ok === true || result.ok === "true"
+      );
+
+      if (!accepted) {
+        throw new Error(result?.message || "The brief could not be sent.");
+      }
+
+      form.reset();
+      if (timestampRef.current) timestampRef.current.value = Date.now().toString();
+      setFiles([]);
+      setNeeds([]);
+      setBudget([]);
+      setTimeline([]);
+      setStartingPoint([]);
+      setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
+    } catch {
+      setNotice({
+        text: "We couldn’t send your brief just now. Please try again or email us directly.",
+        tone: "error",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -74,34 +236,86 @@ export default function BriefSec() {
         </div>
 
         <div className="cxb_body">
-          <form className="cxb_form" onSubmit={onSubmit} noValidate>
-            <Field n="01" label="Your name"><input className="cxb_input" type="text" name="name" placeholder="Jane Doe" autoComplete="name" /></Field>
-            <Field n="02" label="Company"><input className="cxb_input" type="text" name="company" placeholder="Company or project" autoComplete="organization" /></Field>
-            <Field n="03" label="Email"><input className="cxb_input" type="email" name="email" placeholder="you@company.com" autoComplete="email" /></Field>
-            <Field n="04" label="Phone"><input className="cxb_input" type="tel" name="phone" placeholder="+91 XXXXX XXXXX" autoComplete="tel" /></Field>
-            <Field n="05" label="What do you need?"><ChipRow items={NEEDS} value={needs} onPick={pick(needs, setNeeds, true)} /></Field>
-            <Field n="06" label="Budget"><ChipRow items={BUDGETS} value={budget} onPick={pick(budget, setBudget, false)} /></Field>
-            <Field n="07" label="Timeline"><ChipRow items={TIMELINES} value={timeline} onPick={pick(timeline, setTimeline, false)} /></Field>
-            <Field n="08" label="Where should we begin?"><ChipRow items={STARTING_POINTS} value={startingPoint} onPick={pick(startingPoint, setStartingPoint, false)} /></Field>
-            <Field n="09" label="Tell us more"><textarea className="cxb_input" name="message" rows={3} placeholder="Briefs, goals, links, anything that helps" /></Field>
+          <form
+            className="cxb_form"
+            action={FORM_ACTION}
+            method="POST"
+            encType="multipart/form-data"
+            onSubmit={onSubmit}
+            aria-busy={submitting}
+          >
+            <input type="hidden" name="_template" defaultValue="table" />
+            <input type="hidden" name="_subject" ref={subjectRef} defaultValue="New portfolio project brief" />
+            <input type="hidden" name="_replyto" ref={replyToRef} defaultValue="" />
+            <input type="hidden" name="_next" ref={nextRef} defaultValue={DEFAULT_REDIRECT} />
+            <input type="hidden" name="_url" ref={urlRef} defaultValue={DEFAULT_PAGE_URL} />
+            <input type="hidden" name="_captcha" defaultValue="false" />
+            <input type="hidden" name="_ts" ref={timestampRef} defaultValue="" />
+
+            <Field n="01" label="Your name"><input className="cxb_input" type="text" name="name" placeholder="Jane Doe" autoComplete="name" maxLength={120} required /></Field>
+            <Field n="02" label="Company"><input className="cxb_input" type="text" name="company" placeholder="Company or project" autoComplete="organization" maxLength={160} /></Field>
+            <Field n="03" label="Email"><input className="cxb_input" type="email" name="email" placeholder="you@company.com" autoComplete="email" maxLength={254} required /></Field>
+            <Field n="04" label="Phone"><input className="cxb_input" type="tel" name="phone" placeholder="+91 XXXXX XXXXX" autoComplete="tel" maxLength={40} /></Field>
+            <Field n="05" label="What do you need?">
+              <ChipRow items={NEEDS} value={needs} onPick={pick(needs, setNeeds, true)} />
+              <input type="hidden" name="needs" value={needs.join(", ") || "Not specified"} readOnly />
+            </Field>
+            <Field n="06" label="Budget">
+              <ChipRow items={BUDGETS} value={budget} onPick={pick(budget, setBudget, false)} />
+              <input type="hidden" name="budget" value={budget[0] || "Not specified"} readOnly />
+            </Field>
+            <Field n="07" label="Timeline">
+              <ChipRow items={TIMELINES} value={timeline} onPick={pick(timeline, setTimeline, false)} />
+              <input type="hidden" name="timeline" value={timeline[0] || "Not specified"} readOnly />
+            </Field>
+            <Field n="08" label="Where should we begin?">
+              <ChipRow items={STARTING_POINTS} value={startingPoint} onPick={pick(startingPoint, setStartingPoint, false)} />
+              <input type="hidden" name="startingPoint" value={startingPoint[0] || "Not specified"} readOnly />
+            </Field>
+            <Field n="09" label="Tell us more"><textarea className="cxb_input" name="message" rows={3} placeholder="Briefs, goals, links, anything that helps" maxLength={5000} required /></Field>
             <Field n="10" label="Attachments">
-              <div className="cxb_drop" onClick={() => fileRef.current?.click()} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && fileRef.current?.click()}>
+              <div
+                className="cxb_drop"
+                onClick={() => fileRef.current?.click()}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  addFiles(Array.from(event.dataTransfer.files));
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label="Add brief attachments"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    fileRef.current?.click();
+                  }
+                }}
+              >
                 <span className="cxb_drop-t">Drop files here or <u>browse</u></span>
-                <span className="mono cxb_drop-k">Brief, deck, references · up to 25 MB</span>
-                <input className="cxb_file" ref={fileRef} type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.doc,.docx,.ppt,.pptx,.key,.fig,.zip,.txt" onChange={(e) => {
-                  const list = Array.from(e.target.files || []).map((f) => ({ name: f.name, size: f.size }));
-                  setFiles((prev) => [...prev, ...list]);
-                }} />
+                <span className="mono cxb_drop-k">Brief, deck, references · up to 10 MB total</span>
+                <input
+                  className="cxb_file"
+                  ref={fileRef}
+                  type="file"
+                  name="attachments"
+                  multiple
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.doc,.docx,.ppt,.pptx,.key,.fig,.zip,.txt"
+                  onChange={(event) => addFiles(Array.from(event.target.files || []))}
+                />
               </div>
-              {files.length > 0 && <ul className="cxb_files">{files.map((f, i) => <li className="cxb_fileitem mono" key={f.name + i}><span>{f.name}</span><span className="cxb_filesize">{(f.size / 1024 / 1024).toFixed(1)} MB</span><button type="button" className="cxb_fileoff" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button></li>)}</ul>}
+              {files.length > 0 && <ul className="cxb_files">{files.map((file, index) => <li className="cxb_fileitem mono" key={`${file.name}-${file.lastModified}-${index}`}><span>{file.name}</span><span className="cxb_filesize">{fileSize(file.size / 1024 / 1024)}</span><button type="button" className="cxb_fileoff" aria-label={`Remove ${file.name}`} onClick={() => updateFiles(files.filter((_, fileIndex) => fileIndex !== index))}>×</button></li>)}</ul>}
             </Field>
 
             <div className="cxb_foot">
-              <button type="submit" className="bracket-btn is-dark cxb_send">Send Brief</button>
+              <button type="submit" className="bracket-btn is-dark cxb_send" disabled={submitting}>{submitting ? "Sending…" : "Send Brief"}</button>
               <a className="bracket-btn is-dark cxb_direct" href="#channels">Reach us directly</a>
-              <p className="mono cxb_note" role="status">{note}</p>
+              <p className={`mono cxb_note${notice.tone === "error" ? " is-error" : ""}${notice.tone === "success" ? " is-success" : ""}`} role="status" aria-live="polite">
+                {notice.text}
+                {notice.tone === "error" && <> <a href={`mailto:${CONTACT_EMAIL}`}>Email us directly</a></>}
+              </p>
             </div>
-            <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="cxb_trap" />
+            <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="cxb_trap" />
           </form>
 
           <div className="cxb_side">

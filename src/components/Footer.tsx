@@ -15,7 +15,7 @@ export default function Footer() {
 
   return (
     <footer
-      id="contact"
+      id="footer"
       ref={footerRef}
       className="relative z-10 overflow-hidden border-t border-white/10 bg-black px-6 pb-10 pt-20 text-white sm:pb-12 sm:pt-28"
     >
@@ -27,7 +27,7 @@ export default function Footer() {
         <div className="flex flex-col items-start justify-between gap-12 md:flex-row md:items-end">
           <div>
             <Link
-              href="#"
+              href="#hero"
               className="group inline-flex items-baseline font-nav text-[clamp(2.5rem,10vw,3.75rem)] font-semibold tracking-[-0.045em] text-white transition-opacity hover:opacity-75 sm:text-8xl"
             >
               DevHarryCode<span className="text-white/40 transition-colors duration-300 ease-in-out group-hover:text-blue-500">.</span>
@@ -37,7 +37,7 @@ export default function Footer() {
               Building strange, useful, beautiful things on the internet.
             </p>
             <a
-              href="mailto:dev.harshalsharma@gmail.com"
+              href="#contact"
               className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.15em] text-white/70 transition-colors hover:border-cyan-100/60 hover:text-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan-100"
             >
               Get in touch <ArrowUpRight size={13} />

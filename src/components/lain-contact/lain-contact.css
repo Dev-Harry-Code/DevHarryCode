@@ -91,6 +91,10 @@ textarea.cxb_input { font-size: 1.5vw; line-height: 1.35; }
 .cxb_direct { opacity: .6; transition: opacity .3s; }
 .cxb_direct:hover, .cxb_direct:focus-visible { opacity: 1; }
 .cxb_note { flex-basis: 100%; min-height: 1.2em; margin: .6vw 0 0; color: #9a9a9e; }
+.cxb_note.is-success { color: #b7e4c7; }
+.cxb_note.is-error { color: #f2b8b8; }
+.cxb_note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.cxb_send:disabled { cursor: wait; opacity: .55; }
 .cxb_trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .cxb_side { grid-column: 7 / 11; place-self: start end; width: 38vw; position: sticky; top: 14vh; }
 .cxb_box { position: relative; height: 70vh; background: #121212; overflow: hidden; }
@@ -100,7 +104,7 @@ textarea.cxb_input { font-size: 1.5vw; line-height: 1.35; }
 .concept_frame { position: absolute; inset: -6px; z-index: 2; pointer-events: none; background-image: linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor); background-repeat: no-repeat; background-size: 14px 1px,1px 14px,14px 1px,1px 14px,14px 1px,1px 14px,14px 1px,1px 14px; background-position: left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom; color: #9a9a9e; opacity: .8; }
 
 /* Let the fixed portfolio texture carry through the contact-to-footer transition. */
-footer#contact {
+footer#footer {
   position: relative;
   z-index: 10;
   overflow: visible;
@@ -109,7 +113,7 @@ footer#contact {
   border-top: 0;
   background: #000;
 }
-footer#contact::before {
+footer#footer::before {
   position: absolute;
   top: -10vh;
   right: 0;
@@ -119,7 +123,7 @@ footer#contact::before {
   content: "";
   pointer-events: none;
 }
-footer#contact > div {
+footer#footer > div {
   position: relative;
   z-index: 1;
 }
@@ -151,8 +155,8 @@ footer#contact > div {
   .cx_inner { padding: 15vh 16px 10vh; }
   .cx-stack > .cx.is-brief .cx_inner { padding-top: 12vh; }
   .cx-stack > .cx.is-channels .cx_inner { padding-top: 8vh; padding-bottom: 5vh; }
-  footer#contact { padding-top: 4rem; }
-  footer#contact::before { top: -8vh; height: 8vh; }
+  footer#footer { padding-top: 4rem; }
+  footer#footer::before { top: -8vh; height: 8vh; }
   .cx_head, .cxb_body { grid-template-columns: 1fr; }
   .cx_label, .cx_title, .cx_side, .cxb_form, .cxb_side { grid-column: 1; grid-area: auto; }
   .cx_label { margin-bottom: 8vw; }

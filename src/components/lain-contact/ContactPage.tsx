@@ -4,7 +4,7 @@ import ChannelsSec from "./ChannelsSec";
 export default function ContactPage() {
   return (
     <>
-      <div className="ct cx-stack">
+      <div id="contact" className="ct cx-stack">
         <BriefSec />
         <ChannelsSec />
       </div>

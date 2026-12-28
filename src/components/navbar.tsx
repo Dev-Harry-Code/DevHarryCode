@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   User,
   Layers3,
+  FolderKanban,
+  Mail,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -23,6 +25,16 @@ const navItems = [
     href: "#about",
     icon: User,
   },
+  {
+    label: "Works",
+    href: "#selected-works",
+    icon: FolderKanban,
+  },
+  {
+    label: "Contact",
+    href: "#contact",
+    icon: Mail,
+  },
 ];
 
 export default function Navbar() {
@@ -32,7 +44,7 @@ export default function Navbar() {
   const reducedMotion = Boolean(framerReducedMotion || contextReducedMotion);
 
   const [floating, setFloating] = useState(false);
-  const [active, setActive] = useState("#services");
+  const [active, setActive] = useState("");
   const [navStage, setNavStage] = useState<"hidden" | "bubble" | "settled">("hidden");
   const [contentVisible, setContentVisible] = useState(false);
 
@@ -217,12 +229,12 @@ export default function Navbar() {
               )}
             >
 
-              {navItems.map((item) => (
-                
+              {navItems.filter((item) => item.href !== "#contact").map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   className="nav-link"
+                  onClick={() => setActive(item.href)}
                   aria-current={active === item.href ? "location" : undefined}
                 >
                   {item.label}
@@ -236,7 +248,7 @@ export default function Navbar() {
             {/* CTA */}
 
             <Link
-              href="mailto:dev.harshalsharma@gmail.com"
+              href="#contact"
               className={cn(
                 "hidden md:inline-flex liquid-btn items-center gap-1 transition-all duration-300",
                 contentVisible || reducedMotion ? "opacity-100 blur-0" : "opacity-0 blur-[6px]"

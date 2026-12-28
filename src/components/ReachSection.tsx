@@ -229,7 +229,7 @@ export default function ReachSection() {
             </span>
           </StaggerReveal>
         </p>
-          <a className={styles.contactLink} href="mailto:dev.harshalsharma@gmail.com">LET’S TALK ABOUT IT <span aria-hidden="true">↗</span></a>
+          <a className={styles.contactLink} href="#contact">LET’S TALK ABOUT IT <span aria-hidden="true">↗</span></a>
       </div>
       <div
         ref={compassRef}
