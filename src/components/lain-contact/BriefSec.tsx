@@ -169,36 +169,47 @@ export default function BriefSec() {
     setSubmitting(true);
     setNotice({ text: "Sending your brief…", tone: "idle" });
 
-    try {
-      // FormSubmit's documented attachment flow is a normal multipart post.
-      // Let the browser handle that flow and return to this page afterwards.
-      if (selectedFiles.length > 0) {
-        HTMLFormElement.prototype.submit.call(form);
-        return;
-      }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30000);
 
+    try {
+      // Always use fetch for JavaScript submissions. In particular, do not
+      // start a native post for attachments: if that navigation is blocked,
+      // the form would be left with no success or error state.
       data.delete("attachments");
+      selectedFiles.forEach((file) => data.append("attachments", file, file.name));
+      const hasAttachments = selectedFiles.length > 0;
       const payload: Record<string, string> = {};
-      data.forEach((value, key) => {
-        if (typeof value === "string") payload[key] = value;
-      });
+
+      if (!hasAttachments) {
+        data.forEach((value, key) => {
+          if (typeof value === "string") payload[key] = value;
+        });
+      }
 
       const response = await fetch(AJAX_ACTION, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
+        headers: hasAttachments
+          ? { Accept: "application/json" }
+          : { "Content-Type": "application/json", Accept: "application/json" },
+        // The browser must set the multipart boundary for attachments.
+        body: hasAttachments ? data : JSON.stringify(payload),
+        signal: controller.signal,
       });
+
       const result = await response.json().catch(() => null) as FormSubmitResponse | null;
-      const accepted = response.ok && result && (
+      if (!result) {
+        throw new Error(response.ok
+          ? "The form service returned an unreadable response."
+          : `The form service returned an error (${response.status}).`);
+      }
+
+      const accepted = response.ok && (
         result.success === true || result.success === "true" ||
         result.ok === true || result.ok === "true"
       );
-
       if (!accepted) {
-        throw new Error(result?.message || "The brief could not be sent.");
+        throw new Error(result.message || `The form service did not accept the brief (${response.status}).`);
       }
 
       form.reset();
@@ -209,12 +220,18 @@ export default function BriefSec() {
       setTimeline([]);
       setStartingPoint([]);
       setNotice({ text: "Thanks — your brief has been sent. I’ll reply within a day.", tone: "success" });
-    } catch {
-      setNotice({
-        text: "We couldn’t send your brief just now. Please try again or email us directly.",
-        tone: "error",
-      });
+    } catch (error) {
+      const isNetworkError = error instanceof TypeError;
+      const message = controller.signal.aborted
+        ? "The request timed out. Please try again or email us directly."
+        : isNetworkError
+          ? "We couldn’t send your brief. Check your connection and try again or email us directly."
+          : error instanceof Error
+            ? `We couldn’t send your brief: ${error.message}`
+            : "We couldn’t send your brief just now. Please try again or email us directly.";
+      setNotice({ text: message, tone: "error" });
     } finally {
+      window.clearTimeout(timeout);
       setSubmitting(false);
     }
   };

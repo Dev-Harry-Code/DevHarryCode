@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Arena previews load the app from an e2b.app origin. This only affects
+  // development asset/HMR requests; production deployments are unchanged.
+  allowedDevOrigins: ["*.e2b.app"],
   images: {
     remotePatterns: [
       {
