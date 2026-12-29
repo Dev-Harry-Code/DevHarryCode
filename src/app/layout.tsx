@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Bebas_Neue, Bodoni_Moda, IBM_Plex_Mono, IBM_Plex_Sans, Montserrat, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import "lenis/dist/lenis.css";
@@ -153,6 +154,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <DeviceGate>
           <LenisProvider>{children}</LenisProvider>
         </DeviceGate>
+        <Analytics />
       </body>
     </html>
   );
