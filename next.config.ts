@@ -15,11 +15,6 @@ const nextConfig: NextConfig = {
         hostname: "lain-agency-clone-nine.vercel.app",
         pathname: "/images/works/**",
       },
-      {
-        protocol: "https",
-        hostname: "lainagency.com",
-        pathname: "/images/works/**",
-      },
     ],
   },
 };
