@@ -21,8 +21,8 @@ type Work = {
   status: "Open source" | "Work in progress";
 };
 
-const cloneAsset = (filename: string) => `https://lain-agency-clone-nine.vercel.app/images/works/${filename}-p-800.webp`;
-// Temporary direct source URLs; local LAIN assets will be restored after verification.
+const lainAsset = (filename: string) => `https://lainagency.com/images/works/${filename}-p-640.webp`;
+// Temporary remote sources; verified local originals will replace these later.
 const lainVideo = (filename: string) => `https://lainagency.com/media/${filename}`;
 
 const WORKS: Work[] = [
@@ -31,31 +31,37 @@ const WORKS: Work[] = [
     description: "A local-first desktop coding agent built with Rust and Tauri 2.", image: "/projects/something-potentially-absolute.png",
     alt: "Something Potentially Absolute desktop coding agent workspace", href: "https://github.com/Dev-Harry-Code/somethingPotentiallyAbsolute", status: "Open source",
   },
-  { id: "rus", title: "Rus", category: "Website", industry: "Fashion", description: "E-commerce website and Instagram post for a luxury fashion label.", image: cloneAsset("rus"), alt: "Rus fashion ecommerce visual reference", status: "Work in progress" },
-  { id: "arcmail", title: "Arcmail", category: "Website", industry: "Email marketing", description: "Dark website for an email marketing platform that works from the CRM.", image: cloneAsset("arcmail"), alt: "Arcmail website visual reference", status: "Work in progress" },
-  { id: "monolith", title: "Monolith", category: "Branding", industry: "Music", description: "Brutalist identity, gig posters, social media and website for a music label.", image: cloneAsset("monolith"), alt: "Monolith music identity visual reference", status: "Work in progress" },
-  { id: "urbanova", title: "Urbanova", category: "Branding", industry: "Real estate", description: "Brand identity, website, brochure and social media for a real estate agency.", image: cloneAsset("urbanova"), alt: "Urbanova real estate branding visual reference", status: "Work in progress" },
-  { id: "auralee", title: "Auralee", category: "Website", industry: "Fashion", description: "Website for a Tokyo clothing label, with campaign pages and a responsive layout.", image: cloneAsset("auralee"), alt: "Auralee fashion website visual reference", status: "Work in progress" },
-  { id: "weyve", title: "Weyve", category: "Branding", industry: "Wealth", description: "Brand identity, presentation deck and social media for a wealth platform that moves with you.", image: cloneAsset("weyve"), alt: "Weyve branding visual reference", status: "Work in progress" },
-  { id: "outverge", title: "Outverge", category: "Branding", industry: "Sportswear", description: "Forest-green identity and Instagram feed for an outdoor sportswear brand.", image: cloneAsset("outverge"), alt: "Outverge sportswear branding visual reference", status: "Work in progress" },
-  { id: "axiss", title: "AXISS", category: "Branding", industry: "Architecture", description: "Brand identity, presentation deck and social media for an architecture studio, drawn like a set of plans.", image: cloneAsset("axiss"), alt: "AXISS architecture branding visual reference", status: "Work in progress" },
-  { id: "fleetly", title: "Fleetly", category: "App design", industry: "Car rental", description: "Management dashboard for a car rental fleet, with an Instagram carousel.", image: cloneAsset("fleetly"), alt: "Fleetly dashboard visual reference", status: "Work in progress" },
-  { id: "omni-agent", title: "Omni Agent", category: "Website", industry: "AI", description: "Website and dashboard for an AI copilot that works the way you ask: in a sentence.", image: cloneAsset("omni-agent"), alt: "Omni Agent website visual reference", status: "Work in progress" },
-  { id: "seon-clinic", title: "Seon Clinic", category: "Website", industry: "Skin clinic", description: "Three-page website for a skin clinic: warm photographs, plain headlines and a plan drawn as a circle.", image: cloneAsset("seon-clinic"), alt: "Seon Clinic website visual reference", status: "Work in progress" },
-  { id: "ovia", title: "OVIA", category: "Website", industry: "Wellness", description: "Website for a yoga and pilates studio: warm light, a flared serif and one olive green.", image: cloneAsset("verden"), media: lainVideo("ovia-home.mp4"), video: true, alt: "OVIA website visual reference", status: "Work in progress" },
-  { id: "verden", title: "Verden", category: "Website", industry: "Energy", description: "Website, brand system and Instagram post for a renewable energy company.", image: cloneAsset("verden"), alt: "Verden energy website visual reference", status: "Work in progress" },
-  { id: "james-holt", title: "James Holt", category: "Website", industry: "Portfolio", description: "Portfolio website and book page for an art director, with an Instagram carousel.", image: cloneAsset("james-holt"), alt: "James Holt portfolio visual reference", status: "Work in progress" },
-  { id: "montreval", title: "Montreval", category: "Branding", industry: "Golf club", description: "Brand identity, prospectus, social media and website for a heritage country club.", image: cloneAsset("montreval-v2"), alt: "Montreval golf club branding visual reference", status: "Work in progress" },
-  { id: "creagen-hayes", title: "Creagen Hayes", category: "Branding", industry: "Portfolio", description: "Personal brand and portfolio website for a creative director.", image: cloneAsset("creagen-hayes"), alt: "Creagen Hayes branding visual reference", status: "Work in progress" },
-  { id: "floware", title: "Floware", category: "App design", industry: "Warehouse", description: "Dashboard and landing page for a robotic warehouse.", image: cloneAsset("floware"), alt: "Floware warehouse dashboard visual reference", status: "Work in progress" },
-  { id: "lago", title: "Lago", category: "Website", industry: "Interior", description: "Website for a modern interior and furniture studio, with an Instagram carousel.", image: cloneAsset("auralee"), media: lainVideo("27691125_LAGO.mp4"), video: true, alt: "Lago furniture website visual reference", status: "Work in progress" },
-  { id: "mavelle", title: "Mavelle", category: "Branding", industry: "Fragrance", description: "Visual identity and campaign for a perfume house and its first scent.", image: cloneAsset("monolith"), media: lainVideo("mavelle-slide-01.mp4"), video: true, alt: "Mavelle fragrance branding visual reference", status: "Work in progress" },
-  { id: "loire", title: "Loire", category: "Website", industry: "Tennis", description: "Three-page website for a private tennis coaching studio: court green, motion-blurred photography, one thin headline.", image: cloneAsset("loire"), alt: "Loire tennis website visual reference", status: "Work in progress" },
-  { id: "syntra", title: "Syntra", category: "Website", industry: "AI", description: "Website, brand identity, pitch deck and social media for an AI agent platform.", image: cloneAsset("syntra"), alt: "Syntra AI website visual reference", status: "Work in progress" },
+  { id: "rus", title: "Rus", category: "Website", industry: "Fashion", description: "E-commerce website and Instagram post for a luxury fashion label.", image: lainAsset("rus"), alt: "Rus fashion ecommerce visual reference", status: "Work in progress" },
+  { id: "arcmail", title: "Arcmail", category: "Website", industry: "Email marketing", description: "Dark website for an email marketing platform that works from the CRM.", image: lainAsset("arcmail"), alt: "Arcmail website visual reference", status: "Work in progress" },
+  { id: "monolith", title: "Monolith", category: "Branding", industry: "Music", description: "Brutalist identity, gig posters, social media and website for a music label.", image: lainAsset("monolith"), alt: "Monolith music identity visual reference", status: "Work in progress" },
+  { id: "urbanova", title: "Urbanova", category: "Branding", industry: "Real estate", description: "Brand identity, website, brochure and social media for a real estate agency.", image: lainAsset("urbanova"), alt: "Urbanova real estate branding visual reference", status: "Work in progress" },
+  { id: "auralee", title: "Auralee", category: "Website", industry: "Fashion", description: "Website for a Tokyo clothing label, with campaign pages and a responsive layout.", image: lainAsset("auralee"), alt: "Auralee fashion website visual reference", status: "Work in progress" },
+  { id: "weyve", title: "Weyve", category: "Branding", industry: "Wealth", description: "Brand identity, presentation deck and social media for a wealth platform that moves with you.", image: lainAsset("weyve"), alt: "Weyve branding visual reference", status: "Work in progress" },
+  { id: "outverge", title: "Outverge", category: "Branding", industry: "Sportswear", description: "Forest-green identity and Instagram feed for an outdoor sportswear brand.", image: lainAsset("outverge"), alt: "Outverge sportswear branding visual reference", status: "Work in progress" },
+  { id: "axiss", title: "AXISS", category: "Branding", industry: "Architecture", description: "Brand identity, presentation deck and social media for an architecture studio, drawn like a set of plans.", image: lainAsset("axiss"), alt: "AXISS architecture branding visual reference", status: "Work in progress" },
+  { id: "fleetly", title: "Fleetly", category: "App design", industry: "Car rental", description: "Management dashboard for a car rental fleet, with an Instagram carousel.", image: lainAsset("fleetly"), alt: "Fleetly dashboard visual reference", status: "Work in progress" },
+  { id: "omni-agent", title: "Omni Agent", category: "Website", industry: "AI", description: "Website and dashboard for an AI copilot that works the way you ask: in a sentence.", image: lainAsset("omni-agent"), alt: "Omni Agent website visual reference", status: "Work in progress" },
+  { id: "seon-clinic", title: "Seon Clinic", category: "Website", industry: "Skin clinic", description: "Three-page website for a skin clinic: warm photographs, plain headlines and a plan drawn as a circle.", image: lainAsset("seon-clinic"), alt: "Seon Clinic website visual reference", status: "Work in progress" },
+  { id: "ovia", title: "OVIA", category: "Website", industry: "Wellness", description: "Website for a yoga and pilates studio: warm light, a flared serif and one olive green.", image: lainAsset("ovia"), media: lainVideo("ovia-home.mp4"), video: true, alt: "OVIA website visual reference", status: "Work in progress" },
+  { id: "verden", title: "Verden", category: "Website", industry: "Energy", description: "Website, brand system and Instagram post for a renewable energy company.", image: lainAsset("verden"), alt: "Verden energy website visual reference", status: "Work in progress" },
+  { id: "james-holt", title: "James Holt", category: "Website", industry: "Portfolio", description: "Portfolio website and book page for an art director, with an Instagram carousel.", image: lainAsset("james-holt"), alt: "James Holt portfolio visual reference", status: "Work in progress" },
+  { id: "montreval", title: "Montreval", category: "Branding", industry: "Golf club", description: "Brand identity, prospectus, social media and website for a heritage country club.", image: lainAsset("montreval-v2"), alt: "Montreval golf club branding visual reference", status: "Work in progress" },
+  { id: "creagen-hayes", title: "Creagen Hayes", category: "Branding", industry: "Portfolio", description: "Personal brand and portfolio website for a creative director.", image: lainAsset("creagen-hayes"), alt: "Creagen Hayes branding visual reference", status: "Work in progress" },
+  { id: "floware", title: "Floware", category: "App design", industry: "Warehouse", description: "Dashboard and landing page for a robotic warehouse.", image: lainAsset("floware"), alt: "Floware warehouse dashboard visual reference", status: "Work in progress" },
+  { id: "lago", title: "Lago", category: "Website", industry: "Interior", description: "Website for a modern interior and furniture studio, with an Instagram carousel.", image: lainAsset("lago"), media: lainVideo("27691125_LAGO.mp4"), video: true, alt: "Lago furniture website visual reference", status: "Work in progress" },
+  { id: "mavelle", title: "Mavelle", category: "Branding", industry: "Fragrance", description: "Visual identity and campaign for a perfume house and its first scent.", image: lainAsset("mavelle"), media: lainVideo("mavelle-slide-01.mp4"), video: true, alt: "Mavelle fragrance branding visual reference", status: "Work in progress" },
+  { id: "loire", title: "Loire", category: "Website", industry: "Tennis", description: "Three-page website for a private tennis coaching studio: court green, motion-blurred photography, one thin headline.", image: lainAsset("loire"), alt: "Loire tennis website visual reference", status: "Work in progress" },
+  { id: "syntra", title: "Syntra", category: "Website", industry: "AI", description: "Website, brand identity, pitch deck and social media for an AI agent platform.", image: lainAsset("syntra"), alt: "Syntra AI website visual reference", status: "Work in progress" },
 ];
 
 const FILTERS = ["Website", "Branding", "App design", "Social media", "Graphic design"];
-const imageForSphere = (work: Work) => work.image;
+const imageForSphere = (work: Work) => {
+  if (!work.image.startsWith("https://lainagency.com/")) return work.image;
+  const source = work.image.replace("https://", "");
+  // WebGL cannot read LAIN's cross-origin images without a CORS-enabled response.
+  // This temporary proxy is only for sphere textures, not a local asset restoration.
+  return `https://images.weserv.nl/?url=${encodeURIComponent(source)}`;
+};
 
 type SphereControls = { dragging: boolean; x: number; y: number; vx: number; vy: number; rotationX: number; rotationY: number };
 
